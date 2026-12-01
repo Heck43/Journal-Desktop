@@ -5,7 +5,7 @@
 *.pem
 *.key
 
-# Python
+# Python & Packaging
 __pycache__/
 *.py[cod]
 *$py.class
@@ -18,6 +18,14 @@ ENV/
 dist/
 build/
 *.egg-info/
+*.spec
+*.exe
+*.msi
+
+# Local Databases & App State
+*.db
+*.sqlite
+*.sqlite3
 
 # Node.js / Frontend
 node_modules/
