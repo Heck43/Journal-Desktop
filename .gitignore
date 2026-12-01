@@ -1,0 +1,50 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Node.js / Frontend
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+.next/
+.nuxt/
+out/
+coverage/
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# Logs & Temp
+*.log
+logs/
+tmp/
+temp/
+
+# Agent local temp/cache (keep PROJECT_GRAPH.md tracked for instant new-chat context)
+.agents/cache/*.tmp
+.agents/cache/*.bak
