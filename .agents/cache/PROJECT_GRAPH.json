@@ -1,8 +1,8 @@
 {
   "root": "C:\\Users\\Heck43\\.gemini\\antigravity\\scratch\\project",
   "stats": {
-    "files": 10,
-    "edges": 6,
+    "files": 11,
+    "edges": 8,
     "entry_points": 6
   },
   "entry_points": [
@@ -19,7 +19,9 @@
       "symbols": [],
       "depends_on": [
         "CHANGELOG.md",
-        "PROJECT_IDEA.md"
+        "PROJECT_IDEA.md",
+        "README.md",
+        "docs/ARCHITECTURE.md"
       ],
       "external_deps": [],
       "is_entry": true,
@@ -54,7 +56,9 @@
       "depends_on": [],
       "external_deps": [],
       "is_entry": false,
-      "used_by": []
+      "used_by": [
+        "AGENTS.md"
+      ]
     },
     ".agents/skills/codebase-graph/SKILL.md": {
       "role": "skill",
@@ -141,6 +145,16 @@
       "external_deps": [],
       "is_entry": true,
       "used_by": []
+    },
+    "docs/ARCHITECTURE.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "AGENTS.md"
+      ]
     }
   }
 }
