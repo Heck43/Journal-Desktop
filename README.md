@@ -13,7 +13,7 @@
 ## Стек технологий
 - **Язык:** Python 3.11+
 - **GUI-фреймворк:** PySide6 (Qt 6)
-- **Сеть и валидация данных:** `httpx` + `pydantic` (взаимодействие с `https://msapi.top-academy.ru/api/v2`, с опорой на опыт `ittopjournal-Python-SDK`)
+- **Сеть и валидация данных:** `httpx` + `pydantic` (взаимодействие с `https://msapi.top-academy.ru/api/v2`, на основе оригинального SDK [ittopjournal-Python-SDK](https://github.com/neitan001/ittopjournal-Python-SDK))
 - **Безопасность (хранение токена):** `keyring` (Windows Credential Manager)
 - **Сборка дистрибутива:** PyInstaller (`.exe`)
 - **Тестирование и качество кода:** `pytest`, `ruff`
