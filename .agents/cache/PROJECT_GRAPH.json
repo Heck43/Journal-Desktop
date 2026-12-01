@@ -1,0 +1,160 @@
+{
+  "root": "C:\\Users\\Heck43\\.gemini\\antigravity\\scratch\\project\\project-1",
+  "stats": {
+    "files": 11,
+    "edges": 8,
+    "entry_points": 6
+  },
+  "entry_points": [
+    ".agents/skills/codebase-graph/SKILL.md",
+    ".agents/skills/codebase-graph/scripts/build_graph.py",
+    ".agents/skills/git-feature-changelog/SKILL.md",
+    ".agents/skills/git-feature-changelog/scripts/check_release_ready.py",
+    ".agents/skills/project-onboarding/SKILL.md",
+    "AGENTS.md"
+  ],
+  "nodes": {
+    "AGENTS.md": {
+      "role": "rule",
+      "symbols": [],
+      "depends_on": [
+        "CHANGELOG.md",
+        "PROJECT_IDEA.md",
+        "README.md",
+        "docs/ARCHITECTURE.md"
+      ],
+      "external_deps": [],
+      "is_entry": true,
+      "used_by": []
+    },
+    "CHANGELOG.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        ".agents/skills/git-feature-changelog/SKILL.md",
+        ".agents/skills/project-onboarding/SKILL.md",
+        "AGENTS.md"
+      ]
+    },
+    "PROJECT_IDEA.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        ".agents/skills/project-onboarding/SKILL.md",
+        "AGENTS.md"
+      ]
+    },
+    "README.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "AGENTS.md"
+      ]
+    },
+    ".agents/skills/codebase-graph/SKILL.md": {
+      "role": "skill",
+      "symbols": [],
+      "depends_on": [
+        ".agents/skills/codebase-graph/references/github-graph-tools.md"
+      ],
+      "external_deps": [],
+      "is_entry": true,
+      "used_by": []
+    },
+    ".agents/skills/codebase-graph/references/github-graph-tools.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        ".agents/skills/codebase-graph/SKILL.md"
+      ]
+    },
+    ".agents/skills/codebase-graph/scripts/build_graph.py": {
+      "role": "entry-point",
+      "symbols": [
+        "def find_repo_root",
+        "def iter_project_files",
+        "def resolve_rel_path",
+        "def parse_python_file",
+        "def parse_js_file",
+        "def parse_markdown_file",
+        "def build_graph",
+        "def render_markdown",
+        "def query_node",
+        "def main"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "argparse",
+        "ast",
+        "json",
+        "os",
+        "pathlib",
+        "re",
+        "typing"
+      ],
+      "is_entry": true,
+      "used_by": []
+    },
+    ".agents/skills/git-feature-changelog/SKILL.md": {
+      "role": "skill",
+      "symbols": [],
+      "depends_on": [
+        "CHANGELOG.md"
+      ],
+      "external_deps": [],
+      "is_entry": true,
+      "used_by": []
+    },
+    ".agents/skills/git-feature-changelog/scripts/check_release_ready.py": {
+      "role": "entry-point",
+      "symbols": [
+        "def run_git",
+        "def find_root",
+        "def main"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "pathlib",
+        "subprocess",
+        "sys"
+      ],
+      "is_entry": true,
+      "used_by": []
+    },
+    ".agents/skills/project-onboarding/SKILL.md": {
+      "role": "skill",
+      "symbols": [],
+      "depends_on": [
+        "CHANGELOG.md",
+        "PROJECT_IDEA.md"
+      ],
+      "external_deps": [],
+      "is_entry": true,
+      "used_by": []
+    },
+    "docs/ARCHITECTURE.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "AGENTS.md"
+      ]
+    }
+  }
+}
