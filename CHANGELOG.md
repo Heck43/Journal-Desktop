@@ -10,6 +10,7 @@
 - Документация проекта: создан `docs/ARCHITECTURE.md` с описанием планируемой архитектуры, модулей и эндпоинтов API.
 
 ### Changed
+- В `README.md` добавлена ссылка на оригинальный репозиторий SDK ([ittopjournal-Python-SDK](https://github.com/neitan001/ittopjournal-Python-SDK)).
 - Определены суть проекта и стек (`Python 3.11+`, `PySide6`, `httpx`, `pydantic`, `keyring`, `PyInstaller`) в `README.md` и `PROJECT_IDEA.md`.
 - Обновлён `AGENTS.md`: добавлены правила ведения документации в `docs/`, атомарных коммитов на подзадачи и слияния ветки задачи в `main` по завершении.
 - Расширен `.gitignore` правилами для артефактов сборки (`.exe`, `.msi`, `*.spec`) и локальных БД (`*.db`, `*.sqlite*`).
