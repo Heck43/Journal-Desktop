@@ -52,6 +52,10 @@ class DiaryAssignment(BaseModel):
     instructions: str
     due_date: str | None = None
     source_id: str | None = None
+    status: str = "Активно"
+    grade: str = ""
+    teacher_comment: str = ""
+    has_existing_submission: bool = False
     attachments: list[DiaryAttachment] = Field(default_factory=list)
 
 

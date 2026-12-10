@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from typing import Literal
 
 from PySide6.QtCore import Qt, QTimer, Signal
@@ -91,6 +92,29 @@ def _matches_status_filter(status: str, filter_label: str) -> bool:
     return filter_label.lower() in normalized
 
 
+def _matches_search(query: str, entry: HomeworkEntry) -> bool:
+    if not query:
+        return True
+    haystack = f"{entry.subject} {entry.title}".lower()
+    if query in haystack:
+        return True
+    query_words = [w for w in query.split() if w]
+    if not query_words:
+        return True
+    tokens = [t.strip(".,:;!?()«»\"'") for t in haystack.split()]
+    for word in query_words:
+        if word in haystack:
+            continue
+        min_ratio = 0.72 if len(word) >= 5 else 0.75
+        if len(word) >= 4 and any(
+            len(tok) >= 4 and SequenceMatcher(None, word, tok).ratio() >= min_ratio
+            for tok in tokens
+        ):
+            continue
+        return False
+    return True
+
+
 def _status_bucket(status: str) -> HomeworkBucket:
     if _matches_status_filter(status, "Проверено"):
         return "checked"
@@ -167,7 +191,7 @@ class HomeworkView(QWidget):
         toolbar.addWidget(self._refresh_btn)
 
         self._search_input = QLineEdit()
-        self._search_input.setPlaceholderText("Поиск по предмету или названию...")
+        self._search_input.setPlaceholderText("Поиск по предмету (например, философия)...")
         self._search_input.setClearButtonEnabled(True)
         self._search_input.textChanged.connect(self._apply_filters)
 
@@ -616,14 +640,14 @@ class HomeworkView(QWidget):
             entry
             for entry in self._entries
             if _matches_status_filter(entry.status, status_filter)
-            and (not query or query in entry.subject.lower() or query in entry.title.lower())
+            and _matches_search(query, entry)
         ]
 
         self._list.blockSignals(True)
         self._list.clear()
         for entry in self._filtered_entries:
             dot = _BUCKET_DOTS[_status_bucket(entry.status)]
-            label = f"{dot}  {entry.title}\n{entry.subject} · {entry.deadline}"
+            label = f"{dot}  {entry.subject}\n{entry.title} · {entry.deadline}"
             self._list.addItem(QListWidgetItem(label))
         self._list.blockSignals(False)
 

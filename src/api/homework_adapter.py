@@ -132,12 +132,57 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
     if not instructions:
         instructions = "В журнале есть задание, но текст комментария не заполнен."
 
+    stud = _get_field(item, "homework_stud")
+    has_existing_submission = stud is not None
+    raw_mark = _get_field(stud, "mark") if stud is not None else None
+    is_auto_mark = (_get_field(stud, "auto_mark") is True) if stud is not None else False
+    stud_has_payload = bool(
+        stud is not None
+        and (
+            _get_field(stud, "file_path")
+            or _get_field(stud, "filename")
+            or _get_field(stud, "stud_answer")
+            or _get_field(stud, "comment")
+        )
+    )
+
+    grade = ""
+    status = "Активно"
+    numeric_mark: int | None = None
+    if raw_mark is not None and not isinstance(raw_mark, bool):
+        try:
+            numeric_mark = int(raw_mark)
+        except (TypeError, ValueError):
+            numeric_mark = None
+
+    if numeric_mark is not None and numeric_mark >= 2:
+        status = "Проверено"
+        grade = str(numeric_mark)
+    elif numeric_mark == 1 and not is_auto_mark and stud_has_payload:
+        status = "Сдано"
+        grade = "1"
+    elif stud_has_payload or (has_existing_submission and not is_auto_mark):
+        status = "Сдано"
+    else:
+        raw_status = _get_field(item, "status")
+        if raw_status in (1, "1", "checked", "graded", "Проверено"):
+            status = "Проверено"
+        elif raw_status in (2, "2", "submitted", "Сдано"):
+            status = "Сдано"
+
+    teacher_comment_raw = _get_field(nested_comment, "text_comment") if stud is not None else None
+    teacher_comment = str(teacher_comment_raw).strip() if teacher_comment_raw else ""
+
     return DiaryAssignment(
         subject=str(subject).strip(),
         title=str(title).strip(),
         instructions=instructions,
         due_date=due_date,
         source_id=f"top-academy:{raw_id}",
+        status=status,
+        grade=grade,
+        teacher_comment=teacher_comment,
+        has_existing_submission=has_existing_submission,
         attachments=attachments,
     )
 

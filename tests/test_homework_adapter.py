@@ -89,6 +89,37 @@ async def test_fetch_assignments_uses_bearer_token_and_deduplicates():
     assert pages_requested == ["1", "2"]
 
 
+def test_normalise_item_extracts_submitted_and_graded_statuses():
+    from api.homework_adapter import _normalise_item
+
+    submitted = _normalise_item(
+        {
+            "id": 10,
+            "name_spec": "Python",
+            "theme": "Лабораторная",
+            "homework_stud": {"id": 500, "file_path": "https://fs.top-academy.ru/a.zip", "mark": None},
+        }
+    )
+    assert submitted is not None
+    assert submitted.status == "Сдано"
+    assert submitted.has_existing_submission is True
+
+    graded = _normalise_item(
+        {
+            "id": 11,
+            "name_spec": "SQL",
+            "theme": "Индексы",
+            "homework_stud": {"id": 501, "mark": 12, "auto_mark": False},
+            "homework_comment": {"text_comment": "Отличная работа!"},
+        }
+    )
+    assert graded is not None
+    assert graded.status == "Проверено"
+    assert graded.grade == "12"
+    assert graded.teacher_comment == "Отличная работа!"
+    assert graded.has_existing_submission is True
+
+
 @pytest.mark.asyncio
 async def test_fetch_assignments_requires_token():
     async with JournalApiClient(token=None) as client:

@@ -266,3 +266,32 @@ def test_normalise_item_replaces_literal_null_theme() -> None:
     item = _normalise_item({"id": 101, "name_spec": "Английский", "theme": "null"})
     assert item is not None
     assert item.title == "Домашнее задание"
+
+
+def test_homework_view_displays_subject_and_fuzzy_searches_middle_words() -> None:
+    _qapp()
+    view = HomeworkView()
+    view.set_entries(
+        [
+            HomeworkEntry("1", "Основы философии", "Эссе", "2026-12-20", "Активно", "Текст"),
+            HomeworkEntry("2", "Базы данных SQL", "Запросы", "2026-12-21", "Сдано", "Текст"),
+        ],
+        source="online",
+    )
+
+    first_item = view._list.item(0)
+    assert first_item is not None
+    assert first_item.text().startswith("●  Основы философии\n")
+
+    # Middle substring match
+    view._search_input.setText("философии")
+    assert view.visible_count() == 1
+    assert view.selected_entry() is not None
+    assert view.selected_entry().assignment_id == "1"
+
+    # Typo-tolerant match ("филосовия" -> "Основы философии")
+    view._search_input.setText("филосовия")
+    assert view.visible_count() == 1
+    assert view.selected_entry() is not None
+    assert view.selected_entry().assignment_id == "1"
+    view.close()

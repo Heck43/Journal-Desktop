@@ -93,10 +93,13 @@ def _assignment_to_entry(assignment: DiaryAssignment) -> HomeworkEntry:
         subject=assignment.subject,
         title=assignment.title,
         deadline=assignment.due_date or "Без срока",
-        status="Активно",
+        status=assignment.status or "Активно",
         description=assignment.instructions,
         attachment_name=attachment_name,
         attachment_url=attachment_url,
+        has_existing_submission=assignment.has_existing_submission,
+        grade=assignment.grade,
+        teacher_comment=assignment.teacher_comment,
     )
 
 
