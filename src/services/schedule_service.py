@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import Enum
 
 from pydantic import ValidationError
@@ -30,6 +32,15 @@ class ScheduleResult:
     lessons: list[ScheduleLesson]
     source: DataSource
     fetched_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ScheduleRange:
+    """Lessons for several dates; `stale` is True when any day came from fallback cache or failed."""
+
+    days: dict[str, ScheduleResult]
+    failed: list[str]
+    stale: bool
 
 
 class ScheduleService:
@@ -75,6 +86,42 @@ class ScheduleService:
         )
         self._cache[date_str] = result
         return result
+
+    async def get_range(
+        self,
+        dates: Sequence[str],
+        *,
+        concurrency: int = 5,
+    ) -> ScheduleRange:
+        """Load several days concurrently; past days are served from cache when already stored."""
+        semaphore = asyncio.Semaphore(concurrency)
+        today = date.today().isoformat()
+
+        async def load(date_str: str) -> tuple[ScheduleResult, bool]:
+            if date_str < today:
+                cached = self.get_cached_schedule(date_str)
+                if cached is not None:
+                    return cached, False
+            async with semaphore:
+                result = await self.get_schedule(date_str)
+            return result, result.source == DataSource.CACHE
+
+        outcomes = await asyncio.gather(*(load(d) for d in dates), return_exceptions=True)
+        days: dict[str, ScheduleResult] = {}
+        failed: list[str] = []
+        stale = False
+        for date_str, outcome in zip(dates, outcomes, strict=True):
+            if isinstance(outcome, AuthenticationError):
+                raise outcome
+            if isinstance(outcome, JournalApiError):
+                failed.append(date_str)
+                stale = True
+            elif isinstance(outcome, BaseException):
+                raise outcome
+            else:
+                days[date_str] = outcome[0]
+                stale = stale or outcome[1]
+        return ScheduleRange(days=days, failed=failed, stale=stale)
 
     async def get_schedule(
         self,

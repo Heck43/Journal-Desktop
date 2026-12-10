@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QDateEdit,
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QProgressBar,
@@ -31,6 +32,27 @@ _SOURCE_LABELS: dict[SourceStatus, str] = {
     "offline": "Оффлайн",
 }
 _WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+_MONTHS = (
+    "Январь",
+    "Февраль",
+    "Март",
+    "Апрель",
+    "Май",
+    "Июнь",
+    "Июль",
+    "Август",
+    "Сентябрь",
+    "Октябрь",
+    "Ноябрь",
+    "Декабрь",
+)
+ScheduleMode = Literal["month", "week", "day"]
+_MODES: tuple[tuple[ScheduleMode, str], ...] = (
+    ("month", "Месяц"),
+    ("week", "Неделя"),
+    ("day", "День"),
+)
+_ISO = "yyyy-MM-dd"
 _TIME_RE = re.compile(r"\b\d{1,2}:\d{2}\b")
 
 
@@ -63,11 +85,20 @@ def _format_time_span(entries: Sequence[ScheduleEntry]) -> str:
     return "—"
 
 
+def _lesson_count_label(count: int) -> str:
+    if count % 10 == 1 and count % 100 != 11:
+        return f"{count} пара"
+    if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        return f"{count} пары"
+    return f"{count} пар"
+
+
 class ScheduleView(QWidget):
-    """Linear-inspired lesson timeline with week strip, day summary, and state panels."""
+    """Linear-inspired lesson timeline with month/week/day modes and state panels."""
 
     refresh_requested = Signal()
     date_changed = Signal(str)
+    mode_changed = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -75,6 +106,8 @@ class ScheduleView(QWidget):
         self._source_status: SourceStatus | None = None
         self._entries: list[ScheduleEntry] = []
         self._week_dates: list[QDate] = []
+        self._mode: ScheduleMode = "day"
+        self._period_entries: dict[str, list[ScheduleEntry]] = {}
 
         self._source_badge = QLabel()
         self._source_badge.setObjectName("sourceBadge")
@@ -117,15 +150,48 @@ class ScheduleView(QWidget):
         self._refresh_btn = QPushButton("Обновить")
         self._refresh_btn.clicked.connect(self.refresh_requested.emit)
 
+        self._mode_buttons: dict[str, QPushButton] = {}
+        for key, label in _MODES:
+            mode_btn = QPushButton(label)
+            mode_btn.setObjectName("scheduleModeBtn")
+            mode_btn.setProperty("active", "true" if key == self._mode else "false")
+            mode_btn.clicked.connect(lambda _checked=False, k=key: self.set_view_mode(k))
+            self._mode_buttons[key] = mode_btn
+
         controls_row = QHBoxLayout()
         controls_row.setContentsMargins(0, 0, 0, 0)
         controls_row.setSpacing(8)
+        for mode_btn in self._mode_buttons.values():
+            controls_row.addWidget(mode_btn)
+        controls_row.addSpacing(6)
         controls_row.addWidget(self._source_badge)
         controls_row.addWidget(self._updated_label)
         controls_row.addStretch(1)
         controls_row.addWidget(self._today_btn)
         controls_row.addWidget(self._date_edit)
         controls_row.addWidget(self._refresh_btn)
+
+        self._period_prev_btn = QPushButton("‹")
+        self._period_prev_btn.setFixedWidth(30)
+        self._period_prev_btn.clicked.connect(lambda: self._shift_period(-1))
+        self._period_next_btn = QPushButton("›")
+        self._period_next_btn.setFixedWidth(30)
+        self._period_next_btn.clicked.connect(lambda: self._shift_period(1))
+        self._period_label = QLabel()
+        self._period_label.setObjectName("periodLabel")
+        self._period_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._period_label.setMinimumWidth(240)
+
+        self._period_bar = QWidget()
+        period_layout = QHBoxLayout(self._period_bar)
+        period_layout.setContentsMargins(0, 0, 0, 0)
+        period_layout.setSpacing(8)
+        period_layout.addStretch(1)
+        period_layout.addWidget(self._period_prev_btn)
+        period_layout.addWidget(self._period_label)
+        period_layout.addWidget(self._period_next_btn)
+        period_layout.addStretch(1)
+        self._period_bar.hide()
 
         self._week_toolbar = QFrame()
         self._week_toolbar.setObjectName("weekToolbar")
@@ -199,16 +265,27 @@ class ScheduleView(QWidget):
         data_layout.addWidget(self._scroll_area, 1)
         data_layout.addWidget(self._day_summary_panel)
 
+        self._period_host = QWidget()
+        self._period_layout = QVBoxLayout(self._period_host)
+        self._period_layout.setContentsMargins(0, 0, 4, 0)
+        self._period_layout.setSpacing(0)
+        self._period_page = QScrollArea()
+        self._period_page.setWidgetResizable(True)
+        self._period_page.setFrameShape(QFrame.Shape.NoFrame)
+        self._period_page.setWidget(self._period_host)
+
         self._content_stack.addWidget(self._loading_page)
         self._content_stack.addWidget(self._empty_page)
         self._content_stack.addWidget(self._error_page)
         self._content_stack.addWidget(self._data_page)
+        self._content_stack.addWidget(self._period_page)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(10)
         layout.addLayout(controls_row)
         layout.addWidget(self._week_toolbar)
+        layout.addWidget(self._period_bar)
         layout.addWidget(self._content_stack, 1)
 
         self._sync_week_strip(self._date_edit.date())
@@ -233,7 +310,190 @@ class ScheduleView(QWidget):
     def _on_date_changed(self, value: QDate) -> None:
         self._sync_week_strip(value)
         self._update_day_summary(self._entries)
+        self._update_period_label()
+        if self._mode != "day":
+            self._render_period()
         self.date_changed.emit(value.toString("yyyy-MM-dd"))
+
+    def view_mode(self) -> ScheduleMode:
+        return self._mode
+
+    def visible_dates(self) -> list[str]:
+        """ISO dates covered by the current mode (whole month, Mon-Sun week, or one day)."""
+        current = self._date_edit.date()
+        if self._mode == "month":
+            first = QDate(current.year(), current.month(), 1)
+            return [first.addDays(i).toString(_ISO) for i in range(first.daysInMonth())]
+        if self._mode == "week":
+            monday = current.addDays(-(current.dayOfWeek() - 1))
+            return [monday.addDays(i).toString(_ISO) for i in range(7)]
+        return [current.toString(_ISO)]
+
+    def set_view_mode(self, mode: str, *, emit: bool = True) -> None:
+        if mode not in {key for key, _ in _MODES}:
+            raise ValueError(f"Unknown schedule mode: {mode!r}")
+        changed = mode != self._mode
+        self._mode = mode  # type: ignore[assignment]
+        for key, btn in self._mode_buttons.items():
+            btn.setProperty("active", "true" if key == mode else "false")
+            _repolish(btn)
+        is_day = mode == "day"
+        self._week_toolbar.setVisible(is_day)
+        self._period_bar.setVisible(not is_day)
+        self._update_period_label()
+        if is_day:
+            self._show_day_state()
+        else:
+            self._render_period()
+        if emit and changed:
+            self.mode_changed.emit(mode)
+
+    def set_period(
+        self,
+        entries_by_date: dict[str, Sequence[ScheduleEntry]],
+        *,
+        source: SourceStatus = "online",
+        updated_at: str | None = None,
+    ) -> None:
+        """Provide lessons for every date of the visible month/week (empty list = no lessons)."""
+        self._period_entries = {key: list(value) for key, value in entries_by_date.items()}
+        self._refresh_btn.setEnabled(True)
+        self.set_source_status(source, updated_at)
+        if self._mode != "day":
+            self._render_period()
+
+    def _show_day_state(self) -> None:
+        pages = {
+            "loading": self._loading_page,
+            "empty": self._empty_page,
+            "error": self._error_page,
+            "data": self._data_page,
+        }
+        self._content_stack.setCurrentWidget(pages[self._state])
+
+    def _shift_period(self, delta: int) -> None:
+        current = self._date_edit.date()
+        if self._mode == "month":
+            self._date_edit.setDate(current.addMonths(delta))
+        else:
+            self._date_edit.setDate(current.addDays(7 * delta))
+
+    def _update_period_label(self) -> None:
+        current = self._date_edit.date()
+        if self._mode == "month":
+            self._period_label.setText(f"{_MONTHS[current.month() - 1].upper()} {current.year()}")
+        elif self._mode == "week":
+            monday = current.addDays(-(current.dayOfWeek() - 1))
+            sunday = monday.addDays(6)
+            self._period_label.setText(
+                f"{monday.toString('dd.MM')} – {sunday.toString('dd.MM.yyyy')}"
+            )
+
+    def _open_day(self, iso_date: str) -> None:
+        self.set_view_mode("day", emit=False)
+        target = QDate.fromString(iso_date, _ISO)
+        if target == self._date_edit.date():
+            self.date_changed.emit(iso_date)
+        else:
+            self._date_edit.setDate(target)
+
+    def _render_period(self) -> None:
+        if self._mode == "day":
+            return
+        dates = self.visible_dates()
+        if not all(d in self._period_entries for d in dates):
+            self._content_stack.setCurrentWidget(self._loading_page)
+            return
+        while self._period_layout.count() > 0:
+            item = self._period_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        built = self._build_month(dates) if self._mode == "month" else self._build_week(dates)
+        self._period_layout.addWidget(built)
+        self._content_stack.setCurrentWidget(self._period_page)
+
+    def _build_month(self, dates: list[str]) -> QWidget:
+        host = QWidget()
+        grid = QGridLayout(host)
+        grid.setContentsMargins(0, 4, 0, 4)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(8)
+        for col, name in enumerate(_WEEKDAYS):
+            header = QLabel(name.lower())
+            header.setObjectName("calendarWeekday")
+            header.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            grid.addWidget(header, 0, col)
+
+        first = QDate.fromString(dates[0], _ISO)
+        selected = self._date_edit.date()
+        today = QDate.currentDate()
+        last_row = 1
+        for offset, iso_date in enumerate(dates):
+            day = first.addDays(offset)
+            position = (first.dayOfWeek() - 1) + offset
+            row, col = 1 + position // 7, position % 7
+            last_row = row
+            entries = self._period_entries.get(iso_date, [])
+            text = f"{day.day()}"
+            if entries:
+                text += f"\n{_lesson_count_label(len(entries))}"
+            btn = QPushButton(text)
+            btn.setObjectName("calendarDay")
+            btn.setProperty("lessons", "true" if entries else "false")
+            btn.setProperty("active", "true" if day == selected else "false")
+            btn.setProperty("today", "true" if day == today else "false")
+            btn.setToolTip(
+                "\n".join(f"{e.time}  {e.subject}" for e in entries) or "Занятий нет"
+            )
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.clicked.connect(lambda _checked=False, d=iso_date: self._open_day(d))
+            grid.addWidget(btn, row, col)
+        for col in range(7):
+            grid.setColumnStretch(col, 1)
+        grid.setRowStretch(last_row + 1, 1)
+        return host
+
+    def _build_week(self, dates: list[str]) -> QWidget:
+        host = QWidget()
+        row = QHBoxLayout(host)
+        row.setContentsMargins(0, 4, 0, 4)
+        row.setSpacing(8)
+        selected = self._date_edit.date()
+        today = QDate.currentDate()
+        for idx, iso_date in enumerate(dates):
+            day = QDate.fromString(iso_date, _ISO)
+            column = QFrame()
+            column.setObjectName("weekColumn")
+            col_layout = QVBoxLayout(column)
+            col_layout.setContentsMargins(8, 8, 8, 8)
+            col_layout.setSpacing(6)
+
+            title = QPushButton(f"{_WEEKDAYS[idx]} {day.day():02d}")
+            title.setObjectName("weekDayBtn")
+            title.setProperty("active", "true" if day == selected else "false")
+            title.setProperty("today", "true" if day == today else "false")
+            title.clicked.connect(lambda _checked=False, d=iso_date: self._open_day(d))
+            col_layout.addWidget(title)
+
+            entries = self._period_entries.get(iso_date, [])
+            if not entries:
+                empty = QLabel("—")
+                empty.setObjectName("mutedText")
+                empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                col_layout.addWidget(empty)
+            for entry in entries:
+                text = f"{entry.time}\n{entry.subject}"
+                if entry.room.strip():
+                    text += f"\nАуд. {entry.room.strip()}"
+                card = QLabel(text)
+                card.setObjectName("weekLessonCard")
+                card.setWordWrap(True)
+                col_layout.addWidget(card)
+            col_layout.addStretch(1)
+            row.addWidget(column, 1)
+        return host
 
     def _sync_week_strip(self, selected: QDate) -> None:
         monday = selected.addDays(-(selected.dayOfWeek() - 1))
@@ -280,7 +540,8 @@ class ScheduleView(QWidget):
         self._empty_label.setText(message)
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
-        self._content_stack.setCurrentWidget(self._empty_page)
+        if self._mode == "day":
+            self._content_stack.setCurrentWidget(self._empty_page)
 
     def set_error(
         self,
@@ -319,7 +580,8 @@ class ScheduleView(QWidget):
             self._timeline_layout.addWidget(row)
 
         self._update_day_summary(self._entries)
-        self._content_stack.setCurrentWidget(self._data_page)
+        if self._mode == "day":
+            self._content_stack.setCurrentWidget(self._data_page)
 
     def set_source_status(
         self,

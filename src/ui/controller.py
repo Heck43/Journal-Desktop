@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Callable, Coroutine
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +19,7 @@ from core.file_ingest import AttachmentAnalysis
 from services.auth_service import AuthService
 from services.homework_service import HomeworkResult, HomeworkService
 from services.progress_service import ProgressResult, ProgressService
-from services.schedule_service import DataSource, ScheduleResult, ScheduleService
+from services.schedule_service import DataSource, ScheduleRange, ScheduleResult, ScheduleService
 from storage.cache import LocalCacheStore, default_cache_db_path
 from storage.secrets import SecretStorage, VaultDecryptionError, VaultError, VaultFormatError
 from storage.vault import EncryptedCredentialsVault
@@ -247,6 +247,9 @@ class AppController(QObject):
         date_signal = getattr(schedule_view, "date_changed", None)
         if date_signal is not None:
             date_signal.connect(self.refresh_schedule)
+        mode_signal = getattr(schedule_view, "mode_changed", None)
+        if mode_signal is not None:
+            mode_signal.connect(lambda _mode: self.refresh_schedule())
 
         progress_view = self._window.progress_view()
         progress_refresh = getattr(progress_view, "refresh_requested", None)
@@ -481,6 +484,9 @@ class AppController(QObject):
             return
 
         view = self._window.schedule_view()
+        if view.view_mode() != "day":
+            self._refresh_schedule_period(view)
+            return
         target_date = date_str or self._selected_schedule_date()
         if not self._auth_service.is_authenticated:
             cached = self._schedule_service.get_cached_schedule(target_date)
@@ -505,6 +511,49 @@ class AppController(QObject):
             view.set_schedule(entries, source=source, updated_at=updated_at)
             if source == "cache":
                 self._set_status(f"Расписание загружено из кэша ({updated_at})", 4000)
+
+        def on_error(message: str) -> None:
+            view.set_error(message)
+            self._set_status(f"Расписание: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _refresh_schedule_period(self, view: Any) -> None:
+        dates = view.visible_dates()
+        fetch_dates = [d for d in dates if date.fromisoformat(d).weekday() != 6]
+
+        if not self._auth_service.is_authenticated:
+            cached = {
+                d: result
+                for d in fetch_dates
+                if (result := self._schedule_service.get_cached_schedule(d)) is not None
+            }
+            if not cached:
+                view.set_error("Требуется авторизация для загрузки расписания.")
+                return
+            entries = {
+                d: [_lesson_to_entry(lesson) for lesson in cached[d].lessons] if d in cached else []
+                for d in dates
+            }
+            view.set_period(entries, source="cache")
+            return
+
+        view.set_loading("Загрузка расписания периода...")
+
+        async def task() -> ScheduleRange:
+            return await self._schedule_service.get_range(fetch_dates)
+
+        def on_success(result: object) -> None:
+            assert isinstance(result, ScheduleRange)
+            entries: dict[str, list[ScheduleEntry]] = {d: [] for d in dates}
+            for day, day_result in result.days.items():
+                entries[day] = [_lesson_to_entry(lesson) for lesson in day_result.lessons]
+            source: SourceStatus = "cache" if result.stale else "online"
+            view.set_period(entries, source=source, updated_at=datetime.now().strftime("%H:%M"))
+            if result.failed:
+                self._set_status(
+                    f"Расписание: не удалось загрузить дней: {len(result.failed)}", 6000
+                )
 
         def on_error(message: str) -> None:
             view.set_error(message)
@@ -764,7 +813,14 @@ class AppController(QObject):
 
     def _apply_demo_schedule(self) -> None:
         view = self._window.schedule_view()
-        view.set_schedule(_demo_schedule_entries(), source="cache", updated_at="[DEMO]")
+        if view.view_mode() == "day":
+            view.set_schedule(_demo_schedule_entries(), source="cache", updated_at="[DEMO]")
+            return
+        entries = {
+            d: _demo_schedule_entries() if date.fromisoformat(d).weekday() < 5 else []
+            for d in view.visible_dates()
+        }
+        view.set_period(entries, source="cache", updated_at="[DEMO]")
 
     def _apply_demo_progress(self) -> None:
         view = self._window.progress_view()

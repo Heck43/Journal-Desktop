@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 62,
+    "files": 63,
     "edges": 14,
     "entry_points": 10
   },
@@ -545,12 +545,15 @@
       "symbols": [
         "class DataSource",
         "class ScheduleResult",
+        "class ScheduleRange",
         "class ScheduleService"
       ],
       "depends_on": [],
       "external_deps": [
         "__future__",
         "api",
+        "asyncio",
+        "collections",
         "dataclasses",
         "datetime",
         "enum",
@@ -727,6 +730,7 @@
       "symbols": [
         "class HomeworkEntry",
         "def _matches_status_filter",
+        "def _matches_search",
         "def _status_bucket",
         "def _repolish",
         "class HomeworkView"
@@ -738,6 +742,7 @@
         "collections",
         "core",
         "dataclasses",
+        "difflib",
         "typing"
       ],
       "is_entry": false,
@@ -805,6 +810,7 @@
         "class ScheduleEntry",
         "def _repolish",
         "def _format_time_span",
+        "def _lesson_count_label",
         "class ScheduleView"
       ],
       "depends_on": [],
@@ -958,6 +964,7 @@
         "def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment",
         "def test_attachment_url_rejects_untrusted_host",
         "def test_fetch_assignments_uses_bearer_token_and_deduplicates",
+        "def test_normalise_item_extracts_submitted_and_graded_statuses",
         "def test_fetch_assignments_requires_token",
         "def test_upload_file_posts_multipart_and_verifies_without_delete",
         "def test_upload_file_refuses_existing_submission_without_mark_one",
@@ -981,7 +988,11 @@
         "def test_controller_persists_and_restores_homework_drafts_in_sqlite",
         "def test_homework_service_inspect_attachment_extracts_text",
         "def test_homework_view_attachment_preview_signal_and_dialog",
-        "def test_homework_service_download_attachment_to_disk_sniffs_extension"
+        "def test_homework_service_download_attachment_to_disk_sniffs_extension",
+        "def test_homework_view_long_subject_and_attachment_do_not_overflow_width",
+        "def test_normalise_item_replaces_literal_null_theme",
+        "def test_homework_composer_shown_only_for_active_assignments",
+        "def test_homework_view_displays_subject_and_fuzzy_searches_middle_words"
       ],
       "depends_on": [],
       "external_deps": [
@@ -1047,6 +1058,32 @@
         "collections",
         "os",
         "pytest",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_schedule_modes.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _qapp",
+        "def _entry",
+        "def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day",
+        "def test_schedule_view_week_mode_columns_and_period_navigation",
+        "def test_schedule_service_get_range_uses_cache_for_past_days_and_reports_failures",
+        "def test_controller_demo_mode_fills_month_and_week_views"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "api",
+        "httpx",
+        "os",
+        "pathlib",
+        "pytest",
+        "services",
+        "storage",
         "ui"
       ],
       "is_entry": false,

@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 62
+- **Files indexed:** 63
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -162,8 +162,8 @@ flowchart LR
 - **External:** `__future__`, `api`, `dataclasses`, `datetime`, `pydantic`, `services`, `storage`
 
 ### `src/services/schedule_service.py` (python-module)
-- **Symbols:** `class DataSource`, `class ScheduleResult`, `class ScheduleService`
-- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `enum`, `pydantic`, `services`, `storage`
+- **Symbols:** `class DataSource`, `class ScheduleResult`, `class ScheduleRange`, `class ScheduleService`
+- **External:** `__future__`, `api`, `asyncio`, `collections`, `dataclasses`, `datetime`, `enum`, `pydantic`, `services`, `storage`
 
 ### `src/storage/__init__.py` (python-module)
 
@@ -195,8 +195,8 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
-- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _status_bucket`, `def _repolish`, `class HomeworkView`
-- **External:** `PySide6`, `__future__`, `collections`, `core`, `dataclasses`, `typing`
+- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _repolish`, `class HomeworkView`
+- **External:** `PySide6`, `__future__`, `collections`, `core`, `dataclasses`, `difflib`, `typing`
 
 ### `src/ui/login_dialog.py` (python-module)
 - **Symbols:** `class LoginDialog`
@@ -211,7 +211,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `math`, `re`, `typing`
 
 ### `src/ui/schedule_view.py` (python-module)
-- **Symbols:** `class ScheduleEntry`, `def _repolish`, `def _format_time_span`, `class ScheduleView`
+- **Symbols:** `class ScheduleEntry`, `def _repolish`, `def _format_time_span`, `def _lesson_count_label`, `class ScheduleView`
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `re`, `typing`
 
 ### `src/ui/theme.py` (python-module)
@@ -239,11 +239,11 @@ flowchart LR
 - **External:** `core`, `io`, `zipfile`
 
 ### `tests/test_homework_adapter.py` (python-module)
-- **Symbols:** `def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment`, `def test_attachment_url_rejects_untrusted_host`, `def test_fetch_assignments_uses_bearer_token_and_deduplicates`, `def test_fetch_assignments_requires_token`, `def test_upload_file_posts_multipart_and_verifies_without_delete`, `def test_upload_file_refuses_existing_submission_without_mark_one`, `def test_submit_comment_replaces_mark_one_with_explicit_approval`
+- **Symbols:** `def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment`, `def test_attachment_url_rejects_untrusted_host`, `def test_fetch_assignments_uses_bearer_token_and_deduplicates`, `def test_normalise_item_extracts_submitted_and_graded_statuses`, `def test_fetch_assignments_requires_token`, `def test_upload_file_posts_multipart_and_verifies_without_delete`, `def test_upload_file_refuses_existing_submission_without_mark_one`, `def test_submit_comment_replaces_mark_one_with_explicit_approval`
 - **External:** `api`, `httpx`, `json`, `pytest`
 
 ### `tests/test_homework_drafts_attachments.py` (python-module)
-- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`, `def test_homework_service_download_attachment_to_disk_sniffs_extension`
+- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`, `def test_homework_service_download_attachment_to_disk_sniffs_extension`, `def test_homework_view_long_subject_and_attachment_do_not_overflow_width`, `def test_normalise_item_replaces_literal_null_theme`, `def test_homework_composer_shown_only_for_active_assignments`, `def test_homework_view_displays_subject_and_fuzzy_searches_middle_words`
 - **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_homework_view.py` (python-module)
@@ -253,6 +253,10 @@ flowchart LR
 ### `tests/test_progress_view.py` (python-module)
 - **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_live_search_and_filter`, `def test_schedule_view_date_navigation`, `def test_schedule_view_week_toolbar_strip_and_week_crossing`, `def test_schedule_view_two_column_timeline_and_day_summary`, `def test_progress_view_subject_mastery_panel_ranking_and_scaling`, `def test_progress_view_subject_mastery_panel_hides_without_grades_or_on_empty_error`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
+
+### `tests/test_schedule_modes.py` (python-module)
+- **Symbols:** `def _qapp`, `def _entry`, `def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day`, `def test_schedule_view_week_mode_columns_and_period_navigation`, `def test_schedule_service_get_range_uses_cache_for_past_days_and_reports_failures`, `def test_controller_demo_mode_fills_month_and_week_views`
+- **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_secrets.py` (python-module)
 - **Symbols:** `class InMemoryKeyring`, `def test_secret_storage_saves_reads_and_deletes_token`, `def test_secret_storage_rejects_empty_values`, `def test_secret_storage_saves_reads_and_deletes_credentials`

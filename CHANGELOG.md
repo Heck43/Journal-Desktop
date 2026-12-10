@@ -16,6 +16,7 @@
   - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
 
 ### Added
+- Режимы расписания «Месяц / Неделя / День» (`src/ui/schedule_view.py`): календарная сетка месяца с подсветкой дней с парами и числом пар, недельный вид по колонкам Пн–Вс, навигация `‹ ДЕКАБРЬ 2026 ›`, переход в день по клику. Данные месяца/недели загружаются через `ScheduleService.get_range` (параллельно по дням, прошедшие дни берутся из SQLite-кэша, воскресенья не запрашиваются) и подключены в `AppController` вместе с демо-режимом. Режим по умолчанию — «День». Тесты: `tests/test_schedule_modes.py`.
 - Автовход без повторного ввода логина и пароля:
   - Чекбокс «Запомнить вход (автовход)» в `LoginDialog` (`src/ui/login_dialog.py`), сохранение учётных данных в системном хранилище Windows Credential Manager через `SecretStorage` (`src/storage/secrets.py`) и автоматический вход при запуске (`AppController.startup_auth` в `src/ui/controller.py` и `src/main.py`).
 - Открытие вложений ДЗ во внешней программе:

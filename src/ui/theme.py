@@ -483,6 +483,86 @@ QProgressBar#uniquenessBar::chunk {{
     border-radius: 3px;
 }}
 
+QPushButton#scheduleModeBtn {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 13px;
+    color: {tokens.text_secondary};
+    padding: 4px 14px;
+    font-size: 9pt;
+    font-weight: 500;
+}}
+
+QPushButton#scheduleModeBtn:hover {{
+    background-color: {tokens.surface_alt_bg};
+    border-color: {tokens.border_strong};
+    color: {tokens.text_primary};
+}}
+
+QPushButton#scheduleModeBtn[active="true"] {{
+    background-color: {tokens.accent_soft};
+    border-color: {tokens.accent};
+    color: {tokens.text_primary};
+    font-weight: 600;
+}}
+
+QLabel#periodLabel {{
+    font-size: 10pt;
+    font-weight: 600;
+    color: {tokens.text_primary};
+}}
+
+QLabel#calendarWeekday {{
+    background-color: {tokens.accent_soft};
+    border-radius: 4px;
+    color: {tokens.text_secondary};
+    padding: 5px 0;
+    font-size: 9pt;
+    font-weight: 600;
+}}
+
+QPushButton#calendarDay {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 6px;
+    color: {tokens.text_muted};
+    text-align: left;
+    padding: 8px 10px;
+    min-height: 54px;
+}}
+
+QPushButton#calendarDay:hover {{
+    border-color: {tokens.border_strong};
+}}
+
+QPushButton#calendarDay[lessons="true"] {{
+    background-color: {tokens.accent_soft};
+    border-color: {tokens.accent};
+    color: {tokens.text_primary};
+}}
+
+QPushButton#calendarDay[today="true"] {{
+    border: 2px solid {tokens.success_fg};
+}}
+
+QPushButton#calendarDay[active="true"] {{
+    border: 2px solid {tokens.accent};
+}}
+
+QFrame#weekColumn {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 8px;
+}}
+
+QLabel#weekLessonCard {{
+    background-color: {tokens.surface_alt_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: {tokens.text_primary};
+}}
+
 /* ---- Inputs & Controls ---- */
 
 QLineEdit, QComboBox, QPlainTextEdit {{
