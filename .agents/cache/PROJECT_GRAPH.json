@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 61,
+    "files": 62,
     "edges": 14,
     "entry_points": 10
   },
@@ -508,6 +508,7 @@
       "external_deps": [
         "__future__",
         "api",
+        "core",
         "dataclasses",
         "datetime",
         "pathlib",
@@ -706,6 +707,7 @@
         "__future__",
         "api",
         "collections",
+        "core",
         "datetime",
         "logging",
         "os",
@@ -963,6 +965,31 @@
         "httpx",
         "json",
         "pytest"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_homework_drafts_attachments.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _qapp",
+        "def test_homework_view_drafts_preserve_per_assignment_and_clear",
+        "def test_controller_persists_and_restores_homework_drafts_in_sqlite",
+        "def test_homework_service_inspect_attachment_extracts_text",
+        "def test_homework_view_attachment_preview_signal_and_dialog"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "api",
+        "httpx",
+        "os",
+        "pathlib",
+        "pytest",
+        "services",
+        "storage",
+        "ui"
       ],
       "is_entry": false,
       "used_by": []

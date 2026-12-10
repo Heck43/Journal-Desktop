@@ -6,9 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QComboBox,
+    QDialog,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -73,6 +74,7 @@ class HomeworkEntry:
     status: str
     description: str
     attachment_name: str = ""
+    attachment_url: str = ""
     has_existing_submission: bool = False
     grade: str = ""
     teacher_comment: str = ""
@@ -108,6 +110,8 @@ class HomeworkView(QWidget):
 
     refresh_requested = Signal()
     submit_requested = Signal(str, str, str, bool)
+    draft_changed = Signal(str, str, str)
+    attachment_preview_requested = Signal(str, str, str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -117,6 +121,13 @@ class HomeworkView(QWidget):
         self._filtered_entries: list[HomeworkEntry] = []
         self._peer_texts: list[str] = []
         self._selected_file_path: str = ""
+        self._drafts: dict[str, tuple[str, str]] = {}
+        self._loading_draft = False
+        self._active_assignment_id: str | None = None
+        self._draft_timer = QTimer(self)
+        self._draft_timer.setSingleShot(True)
+        self._draft_timer.setInterval(350)
+        self._draft_timer.timeout.connect(self._flush_draft)
         self._filter_pills: dict[str, QPushButton] = {}
 
         # Hidden combo stays synchronized with the filter pills for external callers/tests.
@@ -256,11 +267,16 @@ class HomeworkView(QWidget):
         self._detail_attachment.setObjectName("pillBadge")
         self._detail_attachment.hide()
 
+        self._preview_attachment_btn = QPushButton("Просмотреть")
+        self._preview_attachment_btn.clicked.connect(self._on_preview_attachment)
+        self._preview_attachment_btn.hide()
+
         meta_row.addWidget(self._detail_subject)
         meta_row.addWidget(self._meta_sep)
         meta_row.addWidget(self._detail_deadline)
         meta_row.addStretch(1)
         meta_row.addWidget(self._detail_attachment)
+        meta_row.addWidget(self._preview_attachment_btn)
 
         inspector_card = QFrame()
         inspector_card.setObjectName("hwInspectorCard")
@@ -307,12 +323,23 @@ class HomeworkView(QWidget):
         composer_layout.setContentsMargins(14, 10, 14, 10)
         composer_layout.setSpacing(8)
 
+        answer_header = QHBoxLayout()
+        answer_header.setContentsMargins(0, 0, 0, 0)
+        answer_header.setSpacing(8)
         answer_caption = QLabel("Ваш ответ")
         answer_caption.setObjectName("statLabel")
+        self._draft_status_label = QLabel("")
+        self._draft_status_label.setObjectName("mutedText")
+        self._draft_status_label.hide()
+        answer_header.addWidget(answer_caption)
+        answer_header.addStretch(1)
+        answer_header.addWidget(self._draft_status_label)
+
         self._comment_edit = QPlainTextEdit()
         self._comment_edit.setPlaceholderText("Введите комментарий или текст решения...")
         self._comment_edit.setMinimumHeight(76)
         self._comment_edit.setMaximumHeight(120)
+        self._comment_edit.textChanged.connect(self._on_draft_edited)
 
         file_row = QHBoxLayout()
         file_row.setContentsMargins(0, 0, 0, 0)
@@ -349,7 +376,7 @@ class HomeworkView(QWidget):
         action_row.addStretch(1)
         action_row.addWidget(self._submit_btn)
 
-        composer_layout.addWidget(answer_caption)
+        composer_layout.addLayout(answer_header)
         composer_layout.addWidget(self._comment_edit)
         composer_layout.addLayout(file_row)
         composer_layout.addWidget(self._uniqueness_bar)
@@ -399,6 +426,59 @@ class HomeworkView(QWidget):
     def set_selected_file(self, path: str) -> None:
         self._selected_file_path = path.strip()
         self._file_label.setText(self._selected_file_path or "Файл не выбран")
+        if not self._loading_draft:
+            self._flush_draft()
+
+    def set_drafts(self, drafts: dict[str, tuple[str, str]]) -> None:
+        """Load saved per-assignment drafts (comment, file_path) and restore active one."""
+        self._drafts = dict(drafts)
+        entry = self.selected_entry()
+        if entry is not None:
+            self._apply_draft_to_composer(entry.assignment_id)
+
+    def clear_draft(self, assignment_id: str) -> None:
+        """Clear saved draft for an assignment (e.g. after successful submission)."""
+        self._drafts.pop(assignment_id, None)
+        if self._active_assignment_id == assignment_id:
+            self._loading_draft = True
+            try:
+                self._comment_edit.clear()
+                self._selected_file_path = ""
+                self._file_label.setText("Файл не выбран")
+                self._draft_status_label.hide()
+            finally:
+                self._loading_draft = False
+
+    def set_attachment_loading(self, loading: bool) -> None:
+        self._preview_attachment_btn.setEnabled(not loading)
+        self._preview_attachment_btn.setText("Загрузка..." if loading else "Просмотреть")
+
+    def show_attachment_preview(self, filename: str, text: str) -> QDialog:
+        """Display extracted attachment text or status in a clean read-only dialog."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"Вложение: {filename}")
+        dialog.resize(620, 440)
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(16, 16, 16, 16)
+        layout.setSpacing(10)
+
+        title = QLabel(filename)
+        title.setObjectName("sectionTitle")
+        viewer = QPlainTextEdit()
+        viewer.setReadOnly(True)
+        viewer.setPlainText(text)
+        close_btn = QPushButton("Закрыть")
+        close_btn.clicked.connect(dialog.accept)
+
+        btn_row = QHBoxLayout()
+        btn_row.addStretch(1)
+        btn_row.addWidget(close_btn)
+
+        layout.addWidget(title)
+        layout.addWidget(viewer, 1)
+        layout.addLayout(btn_row)
+        dialog.open()
+        return dialog
 
     def set_peer_texts(self, texts: Sequence[str]) -> None:
         self._peer_texts = [t for t in texts if t.strip()]
@@ -539,6 +619,11 @@ class HomeworkView(QWidget):
             self._clear_details()
 
     def _show_entry(self, entry: HomeworkEntry) -> None:
+        if self._draft_timer.isActive():
+            self._draft_timer.stop()
+            self._flush_draft()
+
+        self._active_assignment_id = entry.assignment_id
         self._detail_title.setText(entry.title)
         self._detail_subject.setText(entry.subject)
         self._detail_deadline.setText(entry.deadline)
@@ -549,8 +634,12 @@ class HomeworkView(QWidget):
         _repolish(self._detail_status)
         self._detail_status.show()
 
+        has_attachment = bool(entry.attachment_name)
         self._detail_attachment.setText(entry.attachment_name)
-        self._detail_attachment.setVisible(bool(entry.attachment_name))
+        self._detail_attachment.setVisible(has_attachment)
+        self._preview_attachment_btn.setVisible(has_attachment)
+        self._preview_attachment_btn.setEnabled(has_attachment)
+        self._preview_attachment_btn.setText("Просмотреть")
 
         has_grade = bool(entry.grade.strip())
         has_comment = bool(entry.teacher_comment.strip())
@@ -561,11 +650,58 @@ class HomeworkView(QWidget):
         self._feedback_card.setVisible(has_grade or has_comment)
 
         self._description_view.setPlainText(entry.description)
+        self._apply_draft_to_composer(entry.assignment_id)
         self._reset_uniqueness_indicator()
         self._check_uniqueness_btn.setEnabled(True)
         self._submit_btn.setEnabled(True)
 
+    def _apply_draft_to_composer(self, assignment_id: str) -> None:
+        comment, file_path = self._drafts.get(assignment_id, ("", ""))
+        self._loading_draft = True
+        try:
+            self._comment_edit.setPlainText(comment)
+            self._selected_file_path = file_path
+            self._file_label.setText(file_path or "Файл не выбран")
+            has_draft = bool(comment.strip() or file_path.strip())
+            self._draft_status_label.setText("Черновик сохранён" if has_draft else "")
+            self._draft_status_label.setVisible(has_draft)
+        finally:
+            self._loading_draft = False
+
+    def _on_draft_edited(self) -> None:
+        if self._loading_draft or not self._active_assignment_id:
+            return
+        self._draft_timer.start()
+
+    def _flush_draft(self) -> None:
+        assignment_id = self._active_assignment_id
+        if not assignment_id:
+            return
+        comment = self._comment_edit.toPlainText()
+        file_path = self._selected_file_path
+        has_draft = bool(comment.strip() or file_path.strip())
+        if has_draft:
+            self._drafts[assignment_id] = (comment, file_path)
+            self._draft_status_label.setText("Черновик сохранён")
+            self._draft_status_label.show()
+        else:
+            self._drafts.pop(assignment_id, None)
+            self._draft_status_label.hide()
+        self.draft_changed.emit(assignment_id, comment, file_path)
+
+    def _on_preview_attachment(self) -> None:
+        entry = self.selected_entry()
+        if entry is None or not entry.attachment_name:
+            return
+        self.attachment_preview_requested.emit(
+            entry.assignment_id,
+            entry.attachment_name,
+            entry.attachment_url,
+        )
+
     def _clear_details(self) -> None:
+        self._draft_timer.stop()
+        self._active_assignment_id = None
         self._detail_title.setText("Выберите задание")
         self._detail_subject.setText("—")
         self._detail_deadline.setText("—")
@@ -573,12 +709,19 @@ class HomeworkView(QWidget):
         self._detail_status.hide()
         self._detail_attachment.clear()
         self._detail_attachment.hide()
+        self._preview_attachment_btn.hide()
         self._detail_grade.clear()
         self._detail_teacher_comment.clear()
         self._feedback_card.hide()
         self._description_view.clear()
-        self._comment_edit.clear()
-        self.set_selected_file("")
+        self._loading_draft = True
+        try:
+            self._comment_edit.clear()
+            self._selected_file_path = ""
+            self._file_label.setText("Файл не выбран")
+            self._draft_status_label.hide()
+        finally:
+            self._loading_draft = False
         self._reset_uniqueness_indicator()
         self._check_uniqueness_btn.setEnabled(False)
         self._submit_btn.setEnabled(False)

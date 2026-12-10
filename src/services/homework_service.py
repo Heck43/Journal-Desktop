@@ -11,8 +11,9 @@ from pydantic import ValidationError
 
 from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError, ValidationResponseError
-from api.homework_adapter import TopAcademyAdapter
+from api.homework_adapter import TopAcademyAdapter, _download_attachment_bytes
 from api.schemas import DiaryAssignment
+from core.file_ingest import AttachmentAnalysis, analyze_attachment
 from services.auth_service import AuthService
 from services.schedule_service import DataSource
 from storage.cache import LocalCacheStore
@@ -43,6 +44,7 @@ class HomeworkService:
         auth_service: AuthService | None = None,
         cache: LocalCacheStore | None = None,
     ) -> None:
+        self._client = client
         self._adapter = adapter or TopAcademyAdapter(client)
         self._auth_service = auth_service
         self._cache_store = cache
@@ -150,6 +152,29 @@ class HomeworkService:
             spent_min=spent_min,
             replace_mark_one=replace_mark_one,
         )
+
+    async def inspect_attachment(
+        self,
+        filename: str,
+        download_url: str,
+        *,
+        content_type: str | None = None,
+    ) -> AttachmentAnalysis:
+        """Download a single attachment on demand and extract preview text via file_ingest."""
+        if not download_url.strip():
+            return AttachmentAnalysis(
+                content_type or "application/octet-stream",
+                "error",
+                None,
+                "Ссылка на скачивание вложения отсутствует.",
+            )
+        if self._auth_service is not None:
+            data, detected_ct = await self._auth_service.execute_with_reauth(
+                lambda: _download_attachment_bytes(self._client, download_url)
+            )
+        else:
+            data, detected_ct = await _download_attachment_bytes(self._client, download_url)
+        return analyze_attachment(filename, detected_ct or content_type, data)
 
     async def upload_file(
         self,

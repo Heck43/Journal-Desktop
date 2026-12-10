@@ -1,0 +1,197 @@
+"""Tests for homework draft auto-save (SQLite) and lazy attachment preview (file_ingest)."""
+
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import httpx
+import pytest
+from PySide6.QtWidgets import QApplication
+
+from api.client import JournalApiClient
+from api.schemas import DiaryAssignment, DiaryAttachment
+from services.homework_service import HomeworkService
+from storage.cache import LocalCacheStore
+from storage.vault import EncryptedCredentialsVault
+from ui.controller import AppController
+from ui.homework_view import HomeworkEntry, HomeworkView
+from ui.main_window import MainWindow
+
+
+def _qapp() -> QApplication:
+    app = QApplication.instance() or QApplication([])
+    assert isinstance(app, QApplication)
+    return app
+
+
+def test_homework_view_drafts_preserve_per_assignment_and_clear() -> None:
+    _qapp()
+    view = HomeworkView()
+    emitted: list[tuple[str, str, str]] = []
+    view.draft_changed.connect(lambda aid, text, fp: emitted.append((aid, text, fp)))
+
+    entries = [
+        HomeworkEntry("hw-1", "Python", "Первое ДЗ", "2026-12-14", "Активно", "Условие 1"),
+        HomeworkEntry("hw-2", "SQL", "Второе ДЗ", "2026-12-16", "Активно", "Условие 2"),
+    ]
+    view.set_entries(entries, source="online")
+
+    # Edit draft on hw-1 and switch to hw-2 (should flush hw-1 draft immediately)
+    view._comment_edit.setPlainText("Мой черновик по Python")
+    view._list.setCurrentRow(1)
+
+    assert ("hw-1", "Мой черновик по Python", "") in emitted
+    assert view._comment_edit.toPlainText() == ""
+
+    # Edit draft on hw-2 and switch back to hw-1 -> hw-1 draft restored
+    view._comment_edit.setPlainText("SELECT * FROM users;")
+    view._list.setCurrentRow(0)
+
+    assert view._comment_edit.toPlainText() == "Мой черновик по Python"
+    assert not view._draft_status_label.isHidden()
+
+    # Clear draft on hw-1
+    view.clear_draft("hw-1")
+    assert view._comment_edit.toPlainText() == ""
+    assert view._draft_status_label.isHidden()
+    view.close()
+
+
+def test_controller_persists_and_restores_homework_drafts_in_sqlite(tmp_path: Path) -> None:
+    _qapp()
+    db_path = tmp_path / "journal.db"
+    cache = LocalCacheStore(db_path)
+    cache.put(
+        "homework",
+        "list",
+        [
+            DiaryAssignment(
+                subject="Python",
+                title="Черновик тест",
+                instructions="Проверь сохранение",
+                source_id="hw-draft-1",
+                attachments=[
+                    DiaryAttachment(
+                        filename="guide.txt",
+                        source_key="att-1",
+                        download_url="https://journal.top-academy.ru/files/guide.txt",
+                    )
+                ],
+            ).model_dump(mode="json", exclude={"attachments": {"__all__": {"raw_bytes"}}})
+        ],
+    )
+
+    win1 = MainWindow()
+    ctrl1 = AppController(
+        win1,
+        vault=EncryptedCredentialsVault(tmp_path / "vault.enc"),
+        cache=cache,
+    )
+    hw_view1 = win1.homework_view()
+    hw_view1._comment_edit.setPlainText("Сохранённый ответ до перезапуска")
+    hw_view1._flush_draft()
+    win1.close()
+    del ctrl1
+
+    # Reopen with fresh cache & controller -> draft should be restored automatically
+    win2 = MainWindow()
+    ctrl2 = AppController(
+        win2,
+        vault=EncryptedCredentialsVault(tmp_path / "vault.enc"),
+        cache=LocalCacheStore(db_path),
+    )
+    try:
+        hw_view2 = win2.homework_view()
+        assert hw_view2._comment_edit.toPlainText() == "Сохранённый ответ до перезапуска"
+        assert not hw_view2._preview_attachment_btn.isHidden()
+        assert hw_view2.selected_entry() is not None
+        # download_url is intentionally excluded from serialized SQLite cache for security
+        assert hw_view2.selected_entry().attachment_name == "guide.txt"
+        assert hw_view2.selected_entry().attachment_url == ""
+        assert not ctrl2.is_demo_mode
+    finally:
+        win2.close()
+
+    from ui.controller import _assignment_to_entry
+
+    live_entry = _assignment_to_entry(
+        DiaryAssignment(
+            subject="Python",
+            title="Live",
+            instructions="",
+            source_id="hw-live",
+            attachments=[
+                DiaryAttachment(
+                    filename="guide.txt",
+                    source_key="att-1",
+                    download_url="https://journal.top-academy.ru/files/guide.txt",
+                )
+            ],
+        )
+    )
+    assert live_entry.attachment_url == "https://journal.top-academy.ru/files/guide.txt"
+
+
+@pytest.mark.asyncio
+async def test_homework_service_inspect_attachment_extracts_text() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/files/task.py"):
+            return httpx.Response(
+                200,
+                content=b"def solve():\n    return 42\n",
+                headers={"content-type": "text/x-python"},
+            )
+        return httpx.Response(404)
+
+    client = JournalApiClient(transport=httpx.MockTransport(handler))
+    client.set_token("tok-att-test")
+    try:
+        svc = HomeworkService(client)
+        analysis = await svc.inspect_attachment(
+            "task.py",
+            "https://journal.top-academy.ru/files/task.py",
+        )
+        assert analysis.extraction_status == "extracted"
+        assert analysis.extracted_text is not None
+        assert "return 42" in analysis.extracted_text
+
+        missing = await svc.inspect_attachment("empty.pdf", "")
+        assert missing.extraction_status == "error"
+    finally:
+        await client.aclose()
+
+
+def test_homework_view_attachment_preview_signal_and_dialog() -> None:
+    _qapp()
+    view = HomeworkView()
+    requests: list[tuple[str, str, str]] = []
+    view.attachment_preview_requested.connect(
+        lambda aid, name, url: requests.append((aid, name, url))
+    )
+
+    view.set_entries(
+        [
+            HomeworkEntry(
+                "hw-att",
+                "Python",
+                "С вложением",
+                "2026-12-20",
+                "Активно",
+                "Изучи файл",
+                attachment_name="spec.txt",
+                attachment_url="https://journal.top-academy.ru/files/spec.txt",
+            )
+        ],
+        source="online",
+    )
+    assert not view._preview_attachment_btn.isHidden()
+    view._preview_attachment_btn.click()
+    assert requests == [("hw-att", "spec.txt", "https://journal.top-academy.ru/files/spec.txt")]
+
+    dlg = view.show_attachment_preview("spec.txt", "Содержимое файла")
+    assert dlg.windowTitle() == "Вложение: spec.txt"
+    dlg.close()
+    view.close()

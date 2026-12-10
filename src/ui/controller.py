@@ -14,6 +14,7 @@ from PySide6.QtCore import QObject, QThreadPool
 from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError
 from api.schemas import DiaryAssignment, DiaryAttachment, ScheduleLesson, UserInfo, VisitRecord
+from core.file_ingest import AttachmentAnalysis
 from services.auth_service import AuthService
 from services.homework_service import HomeworkResult, HomeworkService
 from services.progress_service import ProgressResult, ProgressService
@@ -77,6 +78,10 @@ def _visit_to_entry(record: VisitRecord) -> ProgressEntry:
 
 def _assignment_to_entry(assignment: DiaryAssignment) -> HomeworkEntry:
     attachment_name = ", ".join(att.filename for att in assignment.attachments if att.filename)
+    attachment_url = next(
+        (att.download_url for att in assignment.attachments if att.download_url),
+        "",
+    )
     return HomeworkEntry(
         assignment_id=assignment.source_id or assignment.title,
         subject=assignment.subject,
@@ -85,6 +90,7 @@ def _assignment_to_entry(assignment: DiaryAssignment) -> HomeworkEntry:
         status="Активно",
         description=assignment.instructions,
         attachment_name=attachment_name,
+        attachment_url=attachment_url,
     )
 
 
@@ -245,6 +251,14 @@ class AppController(QObject):
         if submit_signal is not None:
             submit_signal.connect(self._handle_submit_homework)
 
+        draft_signal = getattr(homework_view, "draft_changed", None)
+        if draft_signal is not None:
+            draft_signal.connect(self._handle_draft_changed)
+
+        preview_signal = getattr(homework_view, "attachment_preview_requested", None)
+        if preview_signal is not None:
+            preview_signal.connect(self._handle_preview_attachment)
+
     async def _reauth_from_vault(self) -> str | None:
         if not self._vault.is_unlocked:
             return None
@@ -379,13 +393,15 @@ class AppController(QObject):
         if cached_hw is not None:
             entries = [_assignment_to_entry(a) for a in cached_hw.assignments]
             updated_at = cached_hw.fetched_at.astimezone().strftime("%H:%M")
+            hw_view = self._window.homework_view()
             self._call_if_present(
-                self._window.homework_view(),
+                hw_view,
                 "set_entries",
                 entries,
                 source="cache",
                 updated_at=updated_at,
             )
+            self._restore_homework_drafts(entries)
             loaded_any = True
 
         if loaded_any:
@@ -505,6 +521,7 @@ class AppController(QObject):
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
             self._call_if_present(view, "set_entries", entries, source=source, updated_at=updated_at)
+            self._restore_homework_drafts(entries)
             if source == "cache":
                 self._set_status(f"Домашние задания: из кэша ({len(entries)}, {updated_at})", 4000)
             else:
@@ -542,11 +559,90 @@ class AppController(QObject):
             )
 
         def on_success(_result: object) -> None:
+            self._cache.delete("hw_draft", assignment_id)
+            self._call_if_present(self._window.homework_view(), "clear_draft", assignment_id)
             self._set_status("Решение по домашнему заданию отправлено", 4000)
             self.refresh_homework()
 
         def on_error(message: str) -> None:
             self._set_status(f"Ошибка отправки ДЗ: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _restore_homework_drafts(self, entries: list[HomeworkEntry]) -> None:
+        drafts: dict[str, tuple[str, str]] = {}
+        for entry in entries:
+            snap = self._cache.get("hw_draft", entry.assignment_id)
+            if snap is not None and isinstance(snap.payload, dict):
+                comment = str(snap.payload.get("comment") or "")
+                file_path = str(snap.payload.get("file_path") or "")
+                if comment.strip() or file_path.strip():
+                    drafts[entry.assignment_id] = (comment, file_path)
+        self._call_if_present(self._window.homework_view(), "set_drafts", drafts)
+
+    def _handle_draft_changed(self, assignment_id: str, comment: str, file_path: str) -> None:
+        if self._demo_mode or not assignment_id:
+            return
+        if not comment.strip() and not file_path.strip():
+            self._cache.delete("hw_draft", assignment_id)
+            return
+        self._cache.put(
+            "hw_draft",
+            assignment_id,
+            {"comment": comment, "file_path": file_path},
+            ttl_days=90,
+        )
+
+    def _handle_preview_attachment(
+        self,
+        _assignment_id: str,
+        filename: str,
+        download_url: str,
+    ) -> None:
+        view = self._window.homework_view()
+        if self._demo_mode:
+            self._call_if_present(
+                view,
+                "show_attachment_preview",
+                filename,
+                f"[DEMO] Предпросмотр вложения «{filename}».\n\n"
+                "В реальном режиме файл скачивается по требованию и разбирается через core.file_ingest.",
+            )
+            return
+
+        if not download_url.strip():
+            self._call_if_present(
+                view,
+                "show_attachment_preview",
+                filename,
+                "У этого вложения нет прямой ссылки для скачивания из API.",
+            )
+            return
+
+        self._call_if_present(view, "set_attachment_loading", True)
+        self._set_status(f"Загрузка вложения {filename}...")
+
+        async def task() -> AttachmentAnalysis:
+            return await self._homework_service.inspect_attachment(filename, download_url)
+
+        def on_success(analysis: object) -> None:
+            assert isinstance(analysis, AttachmentAnalysis)
+            self._call_if_present(view, "set_attachment_loading", False)
+            if analysis.extracted_text:
+                body = analysis.extracted_text
+            elif analysis.error_message:
+                body = f"Не удалось извлечь текст: {analysis.error_message}"
+            else:
+                body = (
+                    f"Тип файла: {analysis.content_type} ({analysis.extraction_status}).\n"
+                    "Текстовое содержимое отсутствует."
+                )
+            self._call_if_present(view, "show_attachment_preview", filename, body)
+            self._set_status(f"Вложение «{filename}» загружено", 3000)
+
+        def on_error(message: str) -> None:
+            self._call_if_present(view, "set_attachment_loading", False)
+            self._set_status(f"Ошибка загрузки вложения: {message}", 5000)
 
         self._run_async(task, on_result=on_success, on_error=on_error)
 
