@@ -194,4 +194,35 @@ def test_homework_view_attachment_preview_signal_and_dialog() -> None:
     dlg = view.show_attachment_preview("spec.txt", "Содержимое файла")
     assert dlg.windowTitle() == "Вложение: spec.txt"
     dlg.close()
+
+    opened: list[tuple[str, str, str]] = []
+    view.attachment_open_requested.connect(
+        lambda aid, name, url: opened.append((aid, name, url))
+    )
+    view._open_attachment_btn.click()
+    assert opened == [("hw-att", "spec.txt", "https://journal.top-academy.ru/files/spec.txt")]
     view.close()
+
+
+@pytest.mark.asyncio
+async def test_homework_service_download_attachment_to_disk_sniffs_extension(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/files/download"):
+            return httpx.Response(200, content=b"%PDF-1.7\n%mock-pdf-body")
+        return httpx.Response(404)
+
+    client = JournalApiClient(transport=httpx.MockTransport(handler))
+    client.set_token("tok-dl-test")
+    try:
+        svc = HomeworkService(client)
+        saved = await svc.download_attachment_to_disk(
+            "../../homework_file",
+            "https://journal.top-academy.ru/files/download",
+            tmp_path / "attachments",
+        )
+        assert saved.exists()
+        assert saved.parent == tmp_path / "attachments"
+        assert saved.name == "homework_file.pdf"
+        assert saved.read_bytes().startswith(b"%PDF-1.7")
+    finally:
+        await client.aclose()

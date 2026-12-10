@@ -14,7 +14,8 @@ from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
 
 from api.client import JournalApiClient
-from storage.secrets import Argon2Params
+from storage.cache import LocalCacheStore
+from storage.secrets import Argon2Params, SecretStorage
 from storage.vault import EncryptedCredentialsVault
 from ui.controller import AppController
 from ui.login_dialog import LoginDialog
@@ -267,3 +268,57 @@ def test_controller_hides_unlock_toggle_and_handles_missing_vault(
     assert "vault.enc ещё не создано" in dlg._error_label.text()
     dlg.close()
     window.close()
+
+
+def test_controller_saves_credentials_and_auto_logins_on_startup(
+    qapp: QApplication,
+    tmp_path: Path,
+) -> None:
+    class MemoryKeyring:
+        def __init__(self) -> None:
+            self.data: dict[tuple[str, str], str] = {}
+
+        def get_password(self, service_name: str, username: str) -> str | None:
+            return self.data.get((service_name, username))
+
+        def set_password(self, service_name: str, username: str, password: str) -> None:
+            self.data[(service_name, username)] = password
+
+        def delete_password(self, service_name: str, username: str) -> None:
+            self.data.pop((service_name, username), None)
+
+    backend = MemoryKeyring()
+    secrets = SecretStorage(service_name="TestJournalAuto", backend=backend)
+
+    win1 = MainWindow()
+    ctrl1 = AppController(
+        win1,
+        vault=EncryptedCredentialsVault(tmp_path / "vault.enc"),
+        cache=LocalCacheStore(tmp_path / "cache.db"),
+        secret_storage=secrets,
+        client=_make_mock_client(fail_auth=False),
+    )
+    dlg = ctrl1.open_login_dialog()
+    assert dlg.remember_me() is True
+    dlg._username_input.setText("student1")
+    dlg._password_input.setText("pass123")
+    dlg._on_submit()
+    _wait_until(lambda: ctrl1.current_user is not None)
+    assert secrets.get_credentials() == ("student1", "pass123")
+    win1.close()
+
+    # Second launch: startup_auth() logs in automatically without opening LoginDialog
+    win2 = MainWindow()
+    ctrl2 = AppController(
+        win2,
+        vault=EncryptedCredentialsVault(tmp_path / "vault.enc"),
+        cache=LocalCacheStore(tmp_path / "cache.db"),
+        secret_storage=secrets,
+        client=_make_mock_client(fail_auth=False),
+    )
+    ctrl2.startup_auth()
+    assert ctrl2._login_dialog is None
+    _wait_until(lambda: ctrl2.current_user is not None)
+    assert ctrl2.current_user is not None
+    assert ctrl2.current_user.full_name == "Алексеев Алексей"
+    win2.close()

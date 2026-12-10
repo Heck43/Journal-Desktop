@@ -39,3 +39,17 @@ def test_secret_storage_rejects_empty_values():
         secrets.set_access_token("   ")
     with pytest.raises(ValueError):
         secrets.set_application_key("")
+    with pytest.raises(ValueError):
+        secrets.set_credentials("  ", "pass")
+
+
+def test_secret_storage_saves_reads_and_deletes_credentials():
+    secrets = SecretStorage(service_name="TestJournal", backend=InMemoryKeyring())
+    assert secrets.get_credentials() is None
+
+    secrets.set_credentials("  student1  ", "p@ss!")
+    assert secrets.get_credentials() == ("student1", "p@ss!")
+
+    secrets.delete_credentials()
+    assert secrets.get_credentials() is None
+    secrets.delete_credentials()
