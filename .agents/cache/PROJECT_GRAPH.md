@@ -1,16 +1,19 @@
 # Project Dependency Graph
 
-- **Files indexed:** 11
-- **Internal dependency edges:** 8
-- **Entry points / Rules / Skills:** 6
+- **Files indexed:** 58
+- **Internal dependency edges:** 14
+- **Entry points / Rules / Skills:** 9
 
 ## Entry Points & Key Roots
+- `.agents/skills/anti-ai-slop/SKILL.md` (skill)
 - `.agents/skills/codebase-graph/SKILL.md` (skill)
 - `.agents/skills/codebase-graph/scripts/build_graph.py` (entry-point)
 - `.agents/skills/git-feature-changelog/SKILL.md` (skill)
 - `.agents/skills/git-feature-changelog/scripts/check_release_ready.py` (entry-point)
 - `.agents/skills/project-onboarding/SKILL.md` (skill)
 - `AGENTS.md` (rule)
+- `cli.py` (entry-point)
+- `src/main.py` (entry-point)
 
 ## Dependency Map (Mermaid)
 
@@ -20,19 +23,28 @@ flowchart LR
     N1["CHANGELOG.md"]
     N2["PROJECT_IDEA.md"]
     N3["README.md"]
-    N4[".agents/skills/codebase-graph/SKILL.md"]
-    N5[".agents/skills/codebase-graph/references/github-graph-tools.md"]
-    N7[".agents/skills/git-feature-changelog/SKILL.md"]
-    N9[".agents/skills/project-onboarding/SKILL.md"]
-    N10["docs/ARCHITECTURE.md"]
+    N7[".agents/skills/codebase-graph/SKILL.md"]
+    N8[".agents/skills/codebase-graph/references/github-graph-tools.md"]
+    N10[".agents/skills/git-feature-changelog/SKILL.md"]
+    N12[".agents/skills/project-onboarding/SKILL.md"]
+    N13["docs/ARCHITECTURE.md"]
+    N14["docs/DEVELOPMENT.md"]
+    N15["docs/ROADMAP.md"]
+    N16["docs/SECURITY_VAULT_PLAN.md"]
     N0 --> N1
     N0 --> N2
     N0 --> N3
-    N0 --> N10
-    N4 --> N5
-    N7 --> N1
-    N9 --> N1
-    N9 --> N2
+    N0 --> N13
+    N1 --> N14
+    N1 --> N15
+    N1 --> N16
+    N7 --> N8
+    N10 --> N1
+    N12 --> N1
+    N12 --> N2
+    N13 --> N15
+    N13 --> N16
+    N15 --> N16
 ```
 
 ## Nodes & Chains
@@ -41,6 +53,7 @@ flowchart LR
 - **Depends on:** `CHANGELOG.md`, `PROJECT_IDEA.md`, `README.md`, `docs/ARCHITECTURE.md`
 
 ### `CHANGELOG.md` (doc)
+- **Depends on:** `docs/DEVELOPMENT.md`, `docs/ROADMAP.md`, `docs/SECURITY_VAULT_PLAN.md`
 - **Used by:** `.agents/skills/git-feature-changelog/SKILL.md`, `.agents/skills/project-onboarding/SKILL.md`, `AGENTS.md`
 
 ### `PROJECT_IDEA.md` (doc)
@@ -48,6 +61,14 @@ flowchart LR
 
 ### `README.md` (doc)
 - **Used by:** `AGENTS.md`
+
+### `cli.py` (entry-point)
+- **Symbols:** `def print_methods_table`, `def resolve_token`, `def call_and_print`, `def run_interactive`, `def async_main`, `def main`
+- **External:** `__future__`, `api`, `argparse`, `asyncio`, `collections`, `core`, `datetime`, `json`, `os`, `pathlib`, `storage`, `sys`, `typing`
+
+### `pyproject.toml` (config)
+
+### `.agents/skills/anti-ai-slop/SKILL.md` (skill)
 
 ### `.agents/skills/codebase-graph/SKILL.md` (skill)
 - **Depends on:** `.agents/skills/codebase-graph/references/github-graph-tools.md`
@@ -70,4 +91,168 @@ flowchart LR
 - **Depends on:** `CHANGELOG.md`, `PROJECT_IDEA.md`
 
 ### `docs/ARCHITECTURE.md` (doc)
+- **Depends on:** `docs/ROADMAP.md`, `docs/SECURITY_VAULT_PLAN.md`
 - **Used by:** `AGENTS.md`
+
+### `docs/DEVELOPMENT.md` (doc)
+- **Used by:** `CHANGELOG.md`
+
+### `docs/ROADMAP.md` (doc)
+- **Depends on:** `docs/SECURITY_VAULT_PLAN.md`
+- **Used by:** `CHANGELOG.md`, `docs/ARCHITECTURE.md`
+
+### `docs/SECURITY_VAULT_PLAN.md` (doc)
+- **Used by:** `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`
+
+### `src/main.py` (entry-point)
+- **Symbols:** `def main`
+- **External:** `PySide6`, `__future__`, `collections`, `sys`, `ui`
+
+### `src/api/__init__.py` (python-module)
+
+### `src/api/client.py` (python-module)
+- **Symbols:** `class JournalApiClient`, `def aclose_result`
+- **External:** `__future__`, `api`, `core`, `datetime`, `httpx`, `mimetypes`, `pathlib`, `pydantic`, `re`, `typing`
+
+### `src/api/endpoints.py` (python-module)
+
+### `src/api/exceptions.py` (python-module)
+- **Symbols:** `class JournalApiError`, `class AuthenticationError`, `class RateLimitOrBlockedError`, `class ValidationResponseError`, `class AttachmentSecurityError`
+
+### `src/api/homework_adapter.py` (python-module)
+- **Symbols:** `class TopAcademyConnectorError`, `def _get_field`, `def _to_url`, `def _attachment_from_fields`, `def _normalise_item`, `def _validate_download_url`, `def _read_limited_stream`, `def _download_attachment_bytes`, `def _download_entry_attachments`, `def fetch_assignments`, `class TopAcademyAdapter`
+- **External:** `__future__`, `api`, `core`, `dataclasses`, `hashlib`, `httpx`, `pathlib`, `re`, `typing`, `urllib`
+
+### `src/api/schemas.py` (python-module)
+- **Symbols:** `class AuthResponse`, `class ApiErrorPayload`, `class DiaryAttachment`, `class DiaryAssignment`, `class AssignmentInput`, `class AssignmentPatch`, `class ApproveRequest`, `class AssignmentOut`, `class UserInfo`, `class ScheduleLesson`, `class VisitRecord`
+- **External:** `__future__`, `datetime`, `pydantic`, `typing`
+
+### `src/core/__init__.py` (python-module)
+
+### `src/core/config.py` (python-module)
+- **Symbols:** `class Settings`
+- **External:** `pathlib`, `pydantic_settings`
+
+### `src/core/file_ingest.py` (python-module)
+- **Symbols:** `class AttachmentAnalysis`, `class _HTMLTextParser`, `def safe_filename`, `def sha256_bytes`, `def attachment_storage_path`, `def resolve_storage_path`, `def guess_content_type`, `def _decode_text`, `def _trim_text`, `def _validate_office_archive`, `def _extract_pdf`, `def _extract_docx`, `def _extract_pptx`, `def _extract_xlsx`, `def _safe_archive_text`
+- **External:** `__future__`, `core`, `dataclasses`, `docx`, `hashlib`, `html`, `io`, `mimetypes`, `openpyxl`, `pathlib`, `pptx`, `pypdf`, `re`, `zipfile`
+
+### `src/core/uniqueness.py` (python-module)
+- **Symbols:** `def tokens`, `def shingles`, `def similarity`, `def highest_similarity`
+- **External:** `collections`, `re`
+
+### `src/services/__init__.py` (python-module)
+- **External:** `services`
+
+### `src/services/auth_service.py` (python-module)
+- **Symbols:** `class AuthService`
+- **External:** `__future__`, `api`, `collections`, `pydantic`, `typing`
+
+### `src/services/homework_service.py` (python-module)
+- **Symbols:** `class HomeworkService`
+- **External:** `__future__`, `api`, `pathlib`, `services`, `typing`
+
+### `src/services/progress_service.py` (python-module)
+- **Symbols:** `class ProgressService`
+- **External:** `__future__`, `api`, `pydantic`, `services`
+
+### `src/services/schedule_service.py` (python-module)
+- **Symbols:** `class DataSource`, `class ScheduleResult`, `class ScheduleService`
+- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `enum`, `pydantic`, `services`
+
+### `src/storage/__init__.py` (python-module)
+
+### `src/storage/db.py` (python-module)
+- **Symbols:** `class Base`, `def get_db`
+- **External:** `core`, `sqlalchemy`
+
+### `src/storage/models.py` (python-module)
+- **Symbols:** `def utc_now`, `class Assignment`, `class AssignmentAttachment`
+- **External:** `datetime`, `sqlalchemy`, `storage`, `uuid`
+
+### `src/storage/secrets.py` (python-module)
+- **Symbols:** `class VaultError`, `class VaultLockedError`, `class VaultDecryptionError`, `class VaultFormatError`, `class Argon2Params`, `def _validate_int_range`, `class VaultEnvelope`, `def generate_salt`, `def generate_nonce`, `def derive_vault_key`, `def encrypt_vault_payload`, `def decrypt_vault_payload`, `def _decode_b64_field`, `def parse_vault_envelope`, `class KeyringBackend`
+- **External:** `__future__`, `base64`, `binascii`, `core`, `cryptography`, `dataclasses`, `json`, `keyring`, `os`, `typing`
+
+### `src/storage/vault.py` (python-module)
+- **Symbols:** `def _validate_credentials`, `def _encode_credentials`, `def _decode_credentials`, `def _atomic_write_bytes`, `class EncryptedCredentialsVault`
+- **External:** `__future__`, `json`, `logging`, `os`, `pathlib`, `storage`, `tempfile`
+
+### `src/ui/__init__.py` (python-module)
+- **External:** `ui`
+
+### `src/ui/controller.py` (python-module)
+- **Symbols:** `def default_vault_path`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
+- **External:** `PySide6`, `__future__`, `api`, `collections`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
+
+### `src/ui/homework_view.py` (python-module)
+- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `class HomeworkView`
+- **External:** `PySide6`, `__future__`, `collections`, `core`, `dataclasses`, `typing`
+
+### `src/ui/login_dialog.py` (python-module)
+- **Symbols:** `class LoginDialog`
+- **External:** `PySide6`, `__future__`, `typing`
+
+### `src/ui/main_window.py` (python-module)
+- **Symbols:** `class MainWindow`
+- **External:** `PySide6`, `__future__`, `typing`, `ui`
+
+### `src/ui/progress_view.py` (python-module)
+- **Symbols:** `class ProgressEntry`, `def _parse_grades`, `def _is_absent`, `class ProgressView`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `math`, `re`, `typing`
+
+### `src/ui/schedule_view.py` (python-module)
+- **Symbols:** `class ScheduleEntry`, `class ScheduleView`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `typing`
+
+### `src/ui/theme.py` (python-module)
+- **Symbols:** `class ThemeTokens`, `def build_stylesheet`, `def apply_theme`
+- **External:** `PySide6`, `__future__`, `dataclasses`
+
+### `src/ui/workers.py` (python-module)
+- **Symbols:** `def _get_shared_loop`, `class WorkerSignals`, `class AsyncWorker`
+- **External:** `PySide6`, `__future__`, `asyncio`, `collections`, `inspect`, `logging`, `threading`, `typing`
+
+### `tests/test_api_client.py` (python-module)
+- **Symbols:** `def test_login_sets_token_and_sends_bearer_header`, `def test_get_schedule_validates_date_and_passes_query_param`, `def test_api_maps_401_and_429_to_safe_exceptions`, `def test_get_homeworks_list_supports_list_and_dict_payloads`
+- **External:** `api`, `httpx`, `json`, `pytest`
+
+### `tests/test_app_controller.py` (python-module)
+- **Symbols:** `def qapp`, `def _wait_until`, `def _make_mock_client`, `def test_main_window_profile_status_and_views`, `def test_login_dialog_demo_requested_signal`, `def test_controller_demo_mode_populates_views_and_profile`, `def test_controller_vault_unlock_error_and_success`, `def test_controller_login_error_and_success`
+- **External:** `PySide6`, `__future__`, `api`, `collections`, `httpx`, `os`, `pathlib`, `pytest`, `storage`, `ui`
+
+### `tests/test_file_ingest.py` (python-module)
+- **Symbols:** `def test_text_code_attachment_is_extracted`, `def test_image_is_recognized_without_text_extraction`, `def test_zip_reads_safe_text_members_without_extracting_paths`, `def test_safe_filename_strips_traversal_and_controlled_paths`, `def test_extensionless_pdf_is_recognized_from_content_type`, `def test_zip_without_supported_text_files_is_not_marked_as_readable`, `def test_pdf_is_recognized_from_magic_bytes_when_cdn_omits_mime_type`, `def test_image_is_recognized_from_magic_bytes_when_named_bin`
+- **External:** `core`, `io`, `zipfile`
+
+### `tests/test_homework_adapter.py` (python-module)
+- **Symbols:** `def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment`, `def test_attachment_url_rejects_untrusted_host`, `def test_fetch_assignments_uses_bearer_token_and_deduplicates`, `def test_fetch_assignments_requires_token`, `def test_upload_file_posts_multipart_and_verifies_without_delete`, `def test_upload_file_refuses_existing_submission_without_mark_one`, `def test_submit_comment_replaces_mark_one_with_explicit_approval`
+- **External:** `api`, `httpx`, `json`, `pytest`
+
+### `tests/test_homework_view.py` (python-module)
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_uniqueness_check`, `def test_homework_submit_and_overwrite_confirmation`
+- **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
+
+### `tests/test_progress_view.py` (python-module)
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_live_search_and_filter`, `def test_schedule_view_date_navigation`
+- **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
+
+### `tests/test_secrets.py` (python-module)
+- **Symbols:** `class InMemoryKeyring`, `def test_secret_storage_saves_reads_and_deletes_token`, `def test_secret_storage_rejects_empty_values`
+- **External:** `keyring`, `pytest`, `storage`
+
+### `tests/test_services.py` (python-module)
+- **Symbols:** `def test_strict_schemas_validate_and_ignore_extra_fields`, `def test_strict_schemas_reject_invalid_payloads`, `def test_auth_service_login_keeps_token_in_ram_and_does_not_log_secrets`, `def test_auth_service_401_triggers_reauth_once_and_retries`, `def test_auth_service_401_without_reauth_or_empty_token_raises`, `def test_schedule_service_online_and_cache_fallback`, `def test_schedule_service_rejects_invalid_payload`, `def test_progress_service_fetches_and_validates_visits`, `def test_progress_service_rejects_invalid_payload`, `def test_homework_service_fetch_and_submit_comment`
+- **External:** `api`, `httpx`, `json`, `logging`, `pydantic`, `pytest`, `services`
+
+### `tests/test_ui_smoke.py` (python-module)
+- **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`
+- **External:** `PySide6`, `__future__`, `asyncio`, `collections`, `os`, `pytest`, `ui`
+
+### `tests/test_uniqueness.py` (python-module)
+- **Symbols:** `def test_exact_duplicate_scores_one`, `def test_unrelated_answers_have_low_similarity`, `def test_highest_similarity_returns_matching_answer`
+- **External:** `core`
+
+### `tests/test_vault.py` (python-module)
+- **Symbols:** `def _read_vault_json`, `def _write_vault_json`, `def test_vault_create_lock_unlock_save_load_lifecycle`, `def test_vault_wrong_master_password_raises_decryption_error`, `def test_vault_corrupted_ciphertext_or_auth_tag_mismatch`, `def test_vault_tampered_version_and_kdf_params`, `def test_vault_atomic_write_preserves_existing_file_on_failure`, `def test_vault_logs_and_exceptions_never_leak_secrets`
+- **External:** `base64`, `json`, `logging`, `os`, `pathlib`, `pytest`, `storage`

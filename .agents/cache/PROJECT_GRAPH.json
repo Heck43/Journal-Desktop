@@ -1,17 +1,20 @@
 {
-  "root": "C:\\Users\\Heck43\\.gemini\\antigravity\\scratch\\project\\project-1",
+  "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 11,
-    "edges": 8,
-    "entry_points": 6
+    "files": 58,
+    "edges": 14,
+    "entry_points": 9
   },
   "entry_points": [
+    ".agents/skills/anti-ai-slop/SKILL.md",
     ".agents/skills/codebase-graph/SKILL.md",
     ".agents/skills/codebase-graph/scripts/build_graph.py",
     ".agents/skills/git-feature-changelog/SKILL.md",
     ".agents/skills/git-feature-changelog/scripts/check_release_ready.py",
     ".agents/skills/project-onboarding/SKILL.md",
-    "AGENTS.md"
+    "AGENTS.md",
+    "cli.py",
+    "src/main.py"
   ],
   "nodes": {
     "AGENTS.md": {
@@ -30,7 +33,11 @@
     "CHANGELOG.md": {
       "role": "doc",
       "symbols": [],
-      "depends_on": [],
+      "depends_on": [
+        "docs/DEVELOPMENT.md",
+        "docs/ROADMAP.md",
+        "docs/SECURITY_VAULT_PLAN.md"
+      ],
       "external_deps": [],
       "is_entry": false,
       "used_by": [
@@ -59,6 +66,51 @@
       "used_by": [
         "AGENTS.md"
       ]
+    },
+    "cli.py": {
+      "role": "entry-point",
+      "symbols": [
+        "def print_methods_table",
+        "def resolve_token",
+        "def call_and_print",
+        "def run_interactive",
+        "def async_main",
+        "def main"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "argparse",
+        "asyncio",
+        "collections",
+        "core",
+        "datetime",
+        "json",
+        "os",
+        "pathlib",
+        "storage",
+        "sys",
+        "typing"
+      ],
+      "is_entry": true,
+      "used_by": []
+    },
+    "pyproject.toml": {
+      "role": "config",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    ".agents/skills/anti-ai-slop/SKILL.md": {
+      "role": "skill",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": true,
+      "used_by": []
     },
     ".agents/skills/codebase-graph/SKILL.md": {
       "role": "skill",
@@ -149,12 +201,828 @@
     "docs/ARCHITECTURE.md": {
       "role": "doc",
       "symbols": [],
-      "depends_on": [],
+      "depends_on": [
+        "docs/ROADMAP.md",
+        "docs/SECURITY_VAULT_PLAN.md"
+      ],
       "external_deps": [],
       "is_entry": false,
       "used_by": [
         "AGENTS.md"
       ]
+    },
+    "docs/DEVELOPMENT.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "CHANGELOG.md"
+      ]
+    },
+    "docs/ROADMAP.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [
+        "docs/SECURITY_VAULT_PLAN.md"
+      ],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "CHANGELOG.md",
+        "docs/ARCHITECTURE.md"
+      ]
+    },
+    "docs/SECURITY_VAULT_PLAN.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": [
+        "CHANGELOG.md",
+        "docs/ARCHITECTURE.md",
+        "docs/ROADMAP.md"
+      ]
+    },
+    "src/main.py": {
+      "role": "entry-point",
+      "symbols": [
+        "def main"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "sys",
+        "ui"
+      ],
+      "is_entry": true,
+      "used_by": []
+    },
+    "src/api/__init__.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/api/client.py": {
+      "role": "python-module",
+      "symbols": [
+        "class JournalApiClient",
+        "def aclose_result"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "core",
+        "datetime",
+        "httpx",
+        "mimetypes",
+        "pathlib",
+        "pydantic",
+        "re",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/api/endpoints.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/api/exceptions.py": {
+      "role": "python-module",
+      "symbols": [
+        "class JournalApiError",
+        "class AuthenticationError",
+        "class RateLimitOrBlockedError",
+        "class ValidationResponseError",
+        "class AttachmentSecurityError"
+      ],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/api/homework_adapter.py": {
+      "role": "python-module",
+      "symbols": [
+        "class TopAcademyConnectorError",
+        "def _get_field",
+        "def _to_url",
+        "def _attachment_from_fields",
+        "def _normalise_item",
+        "def _validate_download_url",
+        "def _read_limited_stream",
+        "def _download_attachment_bytes",
+        "def _download_entry_attachments",
+        "def fetch_assignments",
+        "class TopAcademyAdapter"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "core",
+        "dataclasses",
+        "hashlib",
+        "httpx",
+        "pathlib",
+        "re",
+        "typing",
+        "urllib"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/api/schemas.py": {
+      "role": "python-module",
+      "symbols": [
+        "class AuthResponse",
+        "class ApiErrorPayload",
+        "class DiaryAttachment",
+        "class DiaryAssignment",
+        "class AssignmentInput",
+        "class AssignmentPatch",
+        "class ApproveRequest",
+        "class AssignmentOut",
+        "class UserInfo",
+        "class ScheduleLesson",
+        "class VisitRecord"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "datetime",
+        "pydantic",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/core/__init__.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/core/config.py": {
+      "role": "python-module",
+      "symbols": [
+        "class Settings"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "pathlib",
+        "pydantic_settings"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/core/file_ingest.py": {
+      "role": "python-module",
+      "symbols": [
+        "class AttachmentAnalysis",
+        "class _HTMLTextParser",
+        "def safe_filename",
+        "def sha256_bytes",
+        "def attachment_storage_path",
+        "def resolve_storage_path",
+        "def guess_content_type",
+        "def _decode_text",
+        "def _trim_text",
+        "def _validate_office_archive",
+        "def _extract_pdf",
+        "def _extract_docx",
+        "def _extract_pptx",
+        "def _extract_xlsx",
+        "def _safe_archive_text",
+        "def _sniff_file_type",
+        "def analyze_attachment"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "core",
+        "dataclasses",
+        "docx",
+        "hashlib",
+        "html",
+        "io",
+        "mimetypes",
+        "openpyxl",
+        "pathlib",
+        "pptx",
+        "pypdf",
+        "re",
+        "zipfile"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/core/uniqueness.py": {
+      "role": "python-module",
+      "symbols": [
+        "def tokens",
+        "def shingles",
+        "def similarity",
+        "def highest_similarity"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "collections",
+        "re"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/services/__init__.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [
+        "services"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/services/auth_service.py": {
+      "role": "python-module",
+      "symbols": [
+        "class AuthService"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "collections",
+        "pydantic",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/services/homework_service.py": {
+      "role": "python-module",
+      "symbols": [
+        "class HomeworkService"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "pathlib",
+        "services",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/services/progress_service.py": {
+      "role": "python-module",
+      "symbols": [
+        "class ProgressService"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "pydantic",
+        "services"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/services/schedule_service.py": {
+      "role": "python-module",
+      "symbols": [
+        "class DataSource",
+        "class ScheduleResult",
+        "class ScheduleService"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "api",
+        "dataclasses",
+        "datetime",
+        "enum",
+        "pydantic",
+        "services"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/__init__.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/db.py": {
+      "role": "python-module",
+      "symbols": [
+        "class Base",
+        "def get_db"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "core",
+        "sqlalchemy"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/models.py": {
+      "role": "python-module",
+      "symbols": [
+        "def utc_now",
+        "class Assignment",
+        "class AssignmentAttachment"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "datetime",
+        "sqlalchemy",
+        "storage",
+        "uuid"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/secrets.py": {
+      "role": "python-module",
+      "symbols": [
+        "class VaultError",
+        "class VaultLockedError",
+        "class VaultDecryptionError",
+        "class VaultFormatError",
+        "class Argon2Params",
+        "def _validate_int_range",
+        "class VaultEnvelope",
+        "def generate_salt",
+        "def generate_nonce",
+        "def derive_vault_key",
+        "def encrypt_vault_payload",
+        "def decrypt_vault_payload",
+        "def _decode_b64_field",
+        "def parse_vault_envelope",
+        "class KeyringBackend",
+        "class SecretStorage"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "base64",
+        "binascii",
+        "core",
+        "cryptography",
+        "dataclasses",
+        "json",
+        "keyring",
+        "os",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/vault.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _validate_credentials",
+        "def _encode_credentials",
+        "def _decode_credentials",
+        "def _atomic_write_bytes",
+        "class EncryptedCredentialsVault"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "json",
+        "logging",
+        "os",
+        "pathlib",
+        "storage",
+        "tempfile"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/__init__.py": {
+      "role": "python-module",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/controller.py": {
+      "role": "python-module",
+      "symbols": [
+        "def default_vault_path",
+        "def _lesson_to_entry",
+        "def _visit_to_entry",
+        "def _assignment_to_entry",
+        "def _demo_schedule_entries",
+        "def _demo_visits",
+        "def _demo_assignments",
+        "class AppController",
+        "def format_exception_message"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "api",
+        "collections",
+        "datetime",
+        "logging",
+        "os",
+        "pathlib",
+        "services",
+        "storage",
+        "typing",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/homework_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "class HomeworkEntry",
+        "def _matches_status_filter",
+        "class HomeworkView"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "core",
+        "dataclasses",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/login_dialog.py": {
+      "role": "python-module",
+      "symbols": [
+        "class LoginDialog"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/main_window.py": {
+      "role": "python-module",
+      "symbols": [
+        "class MainWindow"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "typing",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/progress_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "class ProgressEntry",
+        "def _parse_grades",
+        "def _is_absent",
+        "class ProgressView"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "dataclasses",
+        "math",
+        "re",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/schedule_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "class ScheduleEntry",
+        "class ScheduleView"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "dataclasses",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/theme.py": {
+      "role": "python-module",
+      "symbols": [
+        "class ThemeTokens",
+        "def build_stylesheet",
+        "def apply_theme"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "dataclasses"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/ui/workers.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _get_shared_loop",
+        "class WorkerSignals",
+        "class AsyncWorker"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "asyncio",
+        "collections",
+        "inspect",
+        "logging",
+        "threading",
+        "typing"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_api_client.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_login_sets_token_and_sends_bearer_header",
+        "def test_get_schedule_validates_date_and_passes_query_param",
+        "def test_api_maps_401_and_429_to_safe_exceptions",
+        "def test_get_homeworks_list_supports_list_and_dict_payloads"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "api",
+        "httpx",
+        "json",
+        "pytest"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_app_controller.py": {
+      "role": "python-module",
+      "symbols": [
+        "def qapp",
+        "def _wait_until",
+        "def _make_mock_client",
+        "def test_main_window_profile_status_and_views",
+        "def test_login_dialog_demo_requested_signal",
+        "def test_controller_demo_mode_populates_views_and_profile",
+        "def test_controller_vault_unlock_error_and_success",
+        "def test_controller_login_error_and_success"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "api",
+        "collections",
+        "httpx",
+        "os",
+        "pathlib",
+        "pytest",
+        "storage",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_file_ingest.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_text_code_attachment_is_extracted",
+        "def test_image_is_recognized_without_text_extraction",
+        "def test_zip_reads_safe_text_members_without_extracting_paths",
+        "def test_safe_filename_strips_traversal_and_controlled_paths",
+        "def test_extensionless_pdf_is_recognized_from_content_type",
+        "def test_zip_without_supported_text_files_is_not_marked_as_readable",
+        "def test_pdf_is_recognized_from_magic_bytes_when_cdn_omits_mime_type",
+        "def test_image_is_recognized_from_magic_bytes_when_named_bin"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "core",
+        "io",
+        "zipfile"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_homework_adapter.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment",
+        "def test_attachment_url_rejects_untrusted_host",
+        "def test_fetch_assignments_uses_bearer_token_and_deduplicates",
+        "def test_fetch_assignments_requires_token",
+        "def test_upload_file_posts_multipart_and_verifies_without_delete",
+        "def test_upload_file_refuses_existing_submission_without_mark_one",
+        "def test_submit_comment_replaces_mark_one_with_explicit_approval"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "api",
+        "httpx",
+        "json",
+        "pytest"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_homework_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "def qapp",
+        "def _sample_entries",
+        "def test_homework_view_states_and_source_badge",
+        "def test_homework_master_detail_and_filtering",
+        "def test_homework_uniqueness_check",
+        "def test_homework_submit_and_overwrite_confirmation"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "os",
+        "pytest",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_progress_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "def qapp",
+        "def _sample_entries",
+        "def test_progress_view_states_and_source_badge",
+        "def test_progress_view_summary_stats_and_table",
+        "def test_progress_view_live_search_and_filter",
+        "def test_schedule_view_date_navigation"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "os",
+        "pytest",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_secrets.py": {
+      "role": "python-module",
+      "symbols": [
+        "class InMemoryKeyring",
+        "def test_secret_storage_saves_reads_and_deletes_token",
+        "def test_secret_storage_rejects_empty_values"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "keyring",
+        "pytest",
+        "storage"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_services.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_strict_schemas_validate_and_ignore_extra_fields",
+        "def test_strict_schemas_reject_invalid_payloads",
+        "def test_auth_service_login_keeps_token_in_ram_and_does_not_log_secrets",
+        "def test_auth_service_401_triggers_reauth_once_and_retries",
+        "def test_auth_service_401_without_reauth_or_empty_token_raises",
+        "def test_schedule_service_online_and_cache_fallback",
+        "def test_schedule_service_rejects_invalid_payload",
+        "def test_progress_service_fetches_and_validates_visits",
+        "def test_progress_service_rejects_invalid_payload",
+        "def test_homework_service_fetch_and_submit_comment"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "api",
+        "httpx",
+        "json",
+        "logging",
+        "pydantic",
+        "pytest",
+        "services"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_ui_smoke.py": {
+      "role": "python-module",
+      "symbols": [
+        "def qapp",
+        "def _run_worker_and_wait",
+        "def test_main_window_navigation_and_theme",
+        "def test_login_dialog_modes_validation_and_loading",
+        "def test_schedule_view_states_and_source_indicator",
+        "def test_async_worker_success_and_error",
+        "def test_async_worker_reuses_persistent_event_loop"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "asyncio",
+        "collections",
+        "os",
+        "pytest",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_uniqueness.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_exact_duplicate_scores_one",
+        "def test_unrelated_answers_have_low_similarity",
+        "def test_highest_similarity_returns_matching_answer"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "core"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_vault.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _read_vault_json",
+        "def _write_vault_json",
+        "def test_vault_create_lock_unlock_save_load_lifecycle",
+        "def test_vault_wrong_master_password_raises_decryption_error",
+        "def test_vault_corrupted_ciphertext_or_auth_tag_mismatch",
+        "def test_vault_tampered_version_and_kdf_params",
+        "def test_vault_atomic_write_preserves_existing_file_on_failure",
+        "def test_vault_logs_and_exceptions_never_leak_secrets"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "base64",
+        "json",
+        "logging",
+        "os",
+        "pathlib",
+        "pytest",
+        "storage"
+      ],
+      "is_entry": false,
+      "used_by": []
     }
   }
 }

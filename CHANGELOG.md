@@ -7,13 +7,48 @@
 ## [Unreleased]
 
 ### Added
-- Документация проекта: создан `docs/ARCHITECTURE.md` с описанием планируемой архитектуры, модулей и эндпоинтов API.
+- Полноценный интерактивный прототип PySide6 GUI:
+  - Навигация по датам (`<`, `QDateEdit`, `Сегодня`, `>`) в `src/ui/schedule_view.py`.
+  - Экран «Оценки и посещаемость» (`src/ui/progress_view.py`) со сводкой среднего балла/посещаемости и живыми фильтрами (`tests/test_progress_view.py`).
+  - Экран «Домашние задания» (`src/ui/homework_view.py`) в формате master-detail со списком, фильтрами, черновиком, проверкой уникальности и подтверждением `mark=1` (`tests/test_homework_view.py`).
+  - `AppController` (`src/ui/controller.py`), профиль студента и `QStatusBar` в `src/ui/main_window.py`, связка с `EncryptedCredentialsVault` и сервисами, плюс явный `[DEMO]`-режим в `LoginDialog` (`tests/test_app_controller.py`).
+- Скилл `.agents/skills/anti-ai-slop/SKILL.md` для контроля качества Python/PySide6 кода и UI.
+- `EncryptedCredentialsVault` (`src/storage/vault.py`, примитивы `Argon2id` + `AES-256-GCM` в `src/storage/secrets.py`) с атомарной записью `vault.enc` (`os.replace`), привязкой заголовка через AAD и тестами в `tests/test_vault.py`.
+- Сервисный слой `src/services/` (`AuthService`, `ScheduleService`, `ProgressService`, `HomeworkService`) и строгие Pydantic v2 модели `UserInfo`, `ScheduleLesson`, `VisitRecord` (`extra="ignore"`) в `src/api/schemas.py` с тестами в `tests/test_services.py`.
+- Каркас десктопного UI на PySide6 (`src/main.py`, `src/ui/theme.py`, `src/ui/workers.py`, `src/ui/login_dialog.py`, `src/ui/schedule_view.py`, `src/ui/main_window.py`) с offscreen smoke-тестами в `tests/test_ui_smoke.py`.
+- Документация планирования и разработки: созданы [docs/ROADMAP.md](docs/ROADMAP.md) (6-недельный план, P0/P1/P2, вертикальный срез UI, GitHub Projects как единый источник статусов) и [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+- Спецификация безопасности [docs/SECURITY_VAULT_PLAN.md](docs/SECURITY_VAULT_PLAN.md): модель угроз и план реализации `EncryptedCredentialsVault` (`Argon2id` + `AES-256-GCM`, хранение `access_token` только в RAM, опциональный режим `dpapi_auto`).
+- Единое асинхронное ядро в `src/` на ветке `feat/merge-cores`:
+  - `src/api/` (`JournalApiClient`, `TopAcademyAdapter`, `endpoints.py`, `schemas.py`, `exceptions.py`) на базе `httpx` + Pydantic v2 с единым `Bearer`-токеном для всех эндпоинтов, включая список ДЗ, загрузку файлов (`multipart`) и удаление/переотправку с `mark=1`.
+  - `src/storage/` (`SecretStorage` на `keyring` и SQLAlchemy/SQLite модели в `db.py`, `models.py`).
+  - `src/core/` (`Settings` на `pydantic-settings`, `file_ingest.py`, `uniqueness.py`).
+- Набор модульных тестов в `tests/` (`test_api_client.py`, `test_homework_adapter.py`, `test_file_ingest.py`, `test_secrets.py`, `test_uniqueness.py`).
+- Документация проекта: создан `docs/ARCHITECTURE.md` с описанием архитектуры, модулей и эндпоинтов API.
 
 ### Changed
+- Оптимизирована загрузка входа и домашних заданий:
+  - `AuthService` (`src/services/auth_service.py`) кэширует `application_key` в рамках сессии вместо повторного скачивания JS-бандла.
+  - `fetch_assignments` (`src/api/homework_adapter.py`) и `HomeworkService` (`src/services/homework_service.py`) поддерживают `include_attachments=False` — список ДЗ больше не скачивает все бинарные вложения заранее.
+  - В `LoginDialog`, `ScheduleView`, `ProgressView` и `HomeworkView` добавлен анимированный `QProgressBar` на экранах загрузки и статус количества загруженных ДЗ в `statusBar`.
+- Полностью переработан интерфейс (`src/ui/theme.py`, `schedule_view.py`, `progress_view.py`, `homework_view.py`):
+  - Расписание переведено с таблицы на вертикальный таймлайн пар (`#lessonRow`), убрана перекрывающая стрелка `QDateEdit`.
+  - Оценки и посещаемость получили 3 KPI-карточки (`#statCard`) с прогресс-баром посещаемости.
+  - Домашние задания переведены на 2-строчный список (`#hwList`) слева и прокручиваемую (`QScrollArea`) панель деталей справа без наложений.
+- Доработан дизайн PySide6 UI (`src/ui/theme.py`, `main_window.py`, `schedule_view.py`, `progress_view.py`, `homework_view.py`): добавлена тёмная тема по умолчанию и переключатель Тёмная/Светлая в сайдбаре, убраны сетка и фокус-рамки ячеек таблиц, увеличены отступы и ширина колонок дат/времени (`QDateEdit`, `Время`, `Дата`, `Срок`) и сбалансирован сплиттер в ДЗ.
+- `cli.py` переведён на единый `JournalApiClient` и `SecretStorage` (`keyring`), добавлена команда просмотра ДЗ (`get_homeworks_list`).
+- `pyproject.toml` обновлён под `journal-desktop` (`Python >=3.11`, `httpx`, `pydantic`, `pydantic-settings`, `sqlalchemy`, `keyring`, `pytest`, `ruff`).
+
+### Removed
+- Удалены устаревший пакет `ittopjournal/`, шаблон `homework-cycle-core/` и зависимость от `top-journal-sdk`.
 - В `README.md` добавлена ссылка на оригинальный репозиторий SDK ([ittopjournal-Python-SDK](https://github.com/neitan001/ittopjournal-Python-SDK)).
 - Определены суть проекта и стек (`Python 3.11+`, `PySide6`, `httpx`, `pydantic`, `keyring`, `PyInstaller`) в `README.md` и `PROJECT_IDEA.md`.
 - Обновлён `AGENTS.md`: добавлены правила ведения документации в `docs/`, атомарных коммитов на подзадачи и слияния ветки задачи в `main` по завершении.
 - Расширен `.gitignore` правилами для артефактов сборки (`.exe`, `.msi`, `*.spec`) и локальных БД (`*.db`, `*.sqlite*`).
+
+### Fixed
+- `AsyncWorker` (`src/ui/workers.py`): переведён на единый постоянный фоновый `asyncio` event loop (`run_coroutine_threadsafe`), что устранило `RuntimeError: Event loop is closed` при последовательных запросах через `JournalApiClient` / `httpx.AsyncClient`.
+- `VisitRecord` (`src/api/schemas.py`) и `_visit_to_entry` (`src/ui/controller.py`): `status_was` сделан опциональным (`int | None = None`), так как живой API возвращает `null` в части записей посещаемости.
+- `ProgressView.set_error` (`src/ui/progress_view.py`): сбрасывает устаревшие KPI-счётчики при отображении ошибки.
 
 ## [0.1.0] - 2026-12-01
 
