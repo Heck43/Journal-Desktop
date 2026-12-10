@@ -9,7 +9,8 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QThreadPool
+from PySide6.QtCore import QObject, QThreadPool, QUrl
+from PySide6.QtGui import QDesktopServices
 
 from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError
@@ -20,7 +21,7 @@ from services.homework_service import HomeworkResult, HomeworkService
 from services.progress_service import ProgressResult, ProgressService
 from services.schedule_service import DataSource, ScheduleResult, ScheduleService
 from storage.cache import LocalCacheStore, default_cache_db_path
-from storage.secrets import VaultDecryptionError, VaultError, VaultFormatError
+from storage.secrets import SecretStorage, VaultDecryptionError, VaultError, VaultFormatError
 from storage.vault import EncryptedCredentialsVault
 from ui.homework_view import HomeworkEntry
 from ui.login_dialog import AuthMode, LoginDialog
@@ -37,6 +38,11 @@ def default_vault_path() -> Path:
     local_app_data = os.environ.get("LOCALAPPDATA")
     base_dir = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
     return base_dir / "JournalDesktop" / "vault.enc"
+
+
+def default_attachments_dir() -> Path:
+    """Return the per-user folder for downloaded homework attachments."""
+    return default_vault_path().parent / "attachments"
 
 
 def _lesson_to_entry(lesson: ScheduleLesson) -> ScheduleEntry:
@@ -190,6 +196,7 @@ class AppController(QObject):
         vault: EncryptedCredentialsVault | None = None,
         client: JournalApiClient | None = None,
         cache: LocalCacheStore | None = None,
+        secret_storage: SecretStorage | None = None,
         auth_service: AuthService | None = None,
         schedule_service: ScheduleService | None = None,
         progress_service: ProgressService | None = None,
@@ -202,6 +209,7 @@ class AppController(QObject):
         self._client = client or JournalApiClient()
         self._cache = cache or LocalCacheStore(default_cache_db_path())
         self._cache.prune_expired()
+        self._secret_storage = secret_storage
         self._auth_service = auth_service or AuthService(self._client, on_reauth=self._reauth_from_vault)
         self._schedule_service = schedule_service or ScheduleService(
             self._client, auth_service=self._auth_service, cache=self._cache
@@ -259,12 +267,50 @@ class AppController(QObject):
         if preview_signal is not None:
             preview_signal.connect(self._handle_preview_attachment)
 
+        open_signal = getattr(homework_view, "attachment_open_requested", None)
+        if open_signal is not None:
+            open_signal.connect(self._handle_open_attachment)
+
     async def _reauth_from_vault(self) -> str | None:
-        if not self._vault.is_unlocked:
+        if self._vault.is_unlocked:
+            username, password = self._vault.load()
+        elif self._secret_storage is not None:
+            saved = self._secret_storage.get_credentials()
+            if saved is None:
+                return None
+            username, password = saved
+        else:
             return None
-        username, password = self._vault.load()
         auth = await self._auth_service.login(username, password)
         return auth.access_token
+
+    def startup_auth(self) -> None:
+        """Auto-login using saved OS credentials when available, else open login dialog."""
+        if self._secret_storage is not None:
+            saved = self._secret_storage.get_credentials()
+            if saved is not None:
+                username, password = saved
+                self._set_status("Автоматический вход...")
+
+                async def task() -> UserInfo:
+                    try:
+                        await self._auth_service.login(username, password)
+                        return await self._auth_service.get_user_info()
+                    except (AuthenticationError, JournalApiError) as exc:
+                        raise RuntimeError(format_exception_message(exc)) from exc
+
+                def on_success(user: object) -> None:
+                    assert isinstance(user, UserInfo)
+                    self._on_authenticated(user)
+
+                def on_error(message: str) -> None:
+                    self._set_status(f"Автовход не удался: {message}", 5000)
+                    self.open_login_dialog()
+
+                self._run_async(task, on_result=on_success, on_error=on_error)
+                return
+
+        self.open_login_dialog()
 
     def open_login_dialog(self) -> LoginDialog:
         if self._login_dialog is not None and self._login_dialog.isVisible():
@@ -335,6 +381,7 @@ class AppController(QObject):
         self._run_async(task, on_result=on_success, on_error=on_error)
 
     def _handle_login(self, dialog: LoginDialog, username: str, password: str) -> None:
+        remember = dialog.remember_me()
         dialog.set_loading(True, "Выполняется вход...")
 
         async def task() -> UserInfo:
@@ -343,6 +390,11 @@ class AppController(QObject):
                 user = await self._auth_service.get_user_info()
                 if self._vault.is_unlocked:
                     self._vault.save(username, password)
+                if self._secret_storage is not None:
+                    if remember:
+                        self._secret_storage.set_credentials(username, password)
+                    else:
+                        self._secret_storage.delete_credentials()
                 return user
             except (VaultError, AuthenticationError, JournalApiError) as exc:
                 raise RuntimeError(format_exception_message(exc)) from exc
@@ -651,6 +703,59 @@ class AppController(QObject):
         def on_error(message: str) -> None:
             self._call_if_present(view, "set_attachment_loading", False)
             self._set_status(f"Ошибка загрузки вложения: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _handle_open_attachment(
+        self,
+        _assignment_id: str,
+        filename: str,
+        download_url: str,
+    ) -> None:
+        view = self._window.homework_view()
+        if self._demo_mode:
+            self._call_if_present(
+                view,
+                "show_attachment_preview",
+                filename,
+                f"[DEMO] Вложение «{filename}» недоступно для скачивания в демо-режиме.",
+            )
+            return
+
+        if not download_url.strip():
+            self._call_if_present(
+                view,
+                "show_attachment_preview",
+                filename,
+                "Ссылка на скачивание вложения появится после обновления списка ДЗ онлайн (F5).",
+            )
+            return
+
+        self._call_if_present(view, "set_attachment_loading", True)
+        self._set_status(f"Скачивание файла {filename}...")
+
+        async def task() -> Path:
+            try:
+                return await self._homework_service.download_attachment_to_disk(
+                    filename,
+                    download_url,
+                    default_attachments_dir(),
+                )
+            except (JournalApiError, OSError, ValueError) as exc:
+                raise RuntimeError(str(exc)) from exc
+
+        def on_success(saved_path: object) -> None:
+            assert isinstance(saved_path, Path)
+            self._call_if_present(view, "set_attachment_loading", False)
+            opened = QDesktopServices.openUrl(QUrl.fromLocalFile(str(saved_path)))
+            if opened:
+                self._set_status(f"Открыт файл: {saved_path.name}", 5000)
+            else:
+                self._set_status(f"Файл сохранён: {saved_path}", 6000)
+
+        def on_error(message: str) -> None:
+            self._call_if_present(view, "set_attachment_loading", False)
+            self._set_status(f"Ошибка скачивания файла: {message}", 5000)
 
         self._run_async(task, on_result=on_success, on_error=on_error)
 

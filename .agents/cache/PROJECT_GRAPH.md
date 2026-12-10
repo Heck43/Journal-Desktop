@@ -111,7 +111,7 @@ flowchart LR
 
 ### `src/main.py` (entry-point)
 - **Symbols:** `def _set_windows_app_id`, `def main`
-- **External:** `PySide6`, `__future__`, `collections`, `ctypes`, `sys`, `ui`
+- **External:** `PySide6`, `__future__`, `collections`, `ctypes`, `storage`, `sys`, `ui`
 
 ### `src/api/__init__.py` (python-module)
 
@@ -191,7 +191,7 @@ flowchart LR
 - **External:** `ui`
 
 ### `src/ui/controller.py` (python-module)
-- **Symbols:** `def default_vault_path`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
+- **Symbols:** `def default_vault_path`, `def default_attachments_dir`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
@@ -227,7 +227,7 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `pytest`
 
 ### `tests/test_app_controller.py` (python-module)
-- **Symbols:** `def qapp`, `def _wait_until`, `def _make_mock_client`, `def test_main_window_profile_status_and_views`, `def test_login_dialog_demo_requested_signal`, `def test_controller_demo_mode_populates_views_and_profile`, `def test_controller_vault_unlock_error_and_success`, `def test_controller_login_error_and_success`
+- **Symbols:** `def qapp`, `def _wait_until`, `def _make_mock_client`, `def test_main_window_profile_status_and_views`, `def test_login_dialog_demo_requested_signal`, `def test_controller_demo_mode_populates_views_and_profile`, `def test_controller_vault_unlock_error_and_success`, `def test_controller_login_error_and_success`, `def test_controller_hides_unlock_toggle_and_handles_missing_vault`, `def test_controller_saves_credentials_and_auto_logins_on_startup`
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `httpx`, `os`, `pathlib`, `pytest`, `storage`, `ui`
 
 ### `tests/test_cache.py` (python-module)
@@ -243,7 +243,7 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `pytest`
 
 ### `tests/test_homework_drafts_attachments.py` (python-module)
-- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`
+- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`, `def test_homework_service_download_attachment_to_disk_sniffs_extension`
 - **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_homework_view.py` (python-module)
@@ -255,7 +255,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_secrets.py` (python-module)
-- **Symbols:** `class InMemoryKeyring`, `def test_secret_storage_saves_reads_and_deletes_token`, `def test_secret_storage_rejects_empty_values`
+- **Symbols:** `class InMemoryKeyring`, `def test_secret_storage_saves_reads_and_deletes_token`, `def test_secret_storage_rejects_empty_values`, `def test_secret_storage_saves_reads_and_deletes_credentials`
 - **External:** `keyring`, `pytest`, `storage`
 
 ### `tests/test_services.py` (python-module)

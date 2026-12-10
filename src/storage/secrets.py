@@ -285,3 +285,41 @@ class SecretStorage:
         if not cleaned:
             raise ValueError("application_key cannot be empty")
         self._backend.set_password(self._service_name, self._app_key_key(), cleaned)
+
+    @staticmethod
+    def _credentials_key(profile: str) -> str:
+        return f"{profile}:credentials"
+
+    def get_credentials(self, profile: str = "default") -> tuple[str, str] | None:
+        raw = self._backend.get_password(self._service_name, self._credentials_key(profile))
+        if not raw or not raw.strip():
+            return None
+        try:
+            payload = json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+        if not isinstance(payload, dict):
+            return None
+        username = payload.get("username")
+        password = payload.get("password")
+        if (
+            isinstance(username, str)
+            and username.strip()
+            and isinstance(password, str)
+            and password
+        ):
+            return username.strip(), password
+        return None
+
+    def set_credentials(self, username: str, password: str, profile: str = "default") -> None:
+        clean_user = username.strip()
+        if not clean_user or not password:
+            raise ValueError("username and password cannot be empty")
+        serialized = json.dumps({"username": clean_user, "password": password}, separators=(",", ":"))
+        self._backend.set_password(self._service_name, self._credentials_key(profile), serialized)
+
+    def delete_credentials(self, profile: str = "default") -> None:
+        try:
+            self._backend.delete_password(self._service_name, self._credentials_key(profile))
+        except PasswordDeleteError:
+            pass

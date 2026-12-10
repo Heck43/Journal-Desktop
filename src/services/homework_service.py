@@ -13,7 +13,12 @@ from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError, ValidationResponseError
 from api.homework_adapter import TopAcademyAdapter, _download_attachment_bytes
 from api.schemas import DiaryAssignment
-from core.file_ingest import AttachmentAnalysis, analyze_attachment
+from core.file_ingest import (
+    AttachmentAnalysis,
+    _sniff_file_type,
+    analyze_attachment,
+    safe_filename,
+)
 from services.auth_service import AuthService
 from services.schedule_service import DataSource
 from storage.cache import LocalCacheStore
@@ -168,13 +173,36 @@ class HomeworkService:
                 None,
                 "Ссылка на скачивание вложения отсутствует.",
             )
+        data, detected_ct = await self._fetch_attachment_bytes(download_url)
+        return analyze_attachment(filename, detected_ct or content_type, data)
+
+    async def download_attachment_to_disk(
+        self,
+        filename: str,
+        download_url: str,
+        target_dir: Path,
+    ) -> Path:
+        """Download an attachment to target_dir with sanitized filename and return its Path."""
+        if not download_url.strip():
+            raise ValueError("Ссылка на скачивание вложения отсутствует.")
+        data, _ = await self._fetch_attachment_bytes(download_url)
+        clean_name = safe_filename(filename)
+        if Path(clean_name).suffix.lower() in {"", ".bin", ".dat"}:
+            sniffed = _sniff_file_type(data)
+            if sniffed is not None:
+                ext, _ = sniffed
+                clean_name = f"{Path(clean_name).stem}{ext}"
+        target_dir.mkdir(parents=True, exist_ok=True)
+        target_path = target_dir / clean_name
+        target_path.write_bytes(data)
+        return target_path
+
+    async def _fetch_attachment_bytes(self, download_url: str) -> tuple[bytes, str]:
         if self._auth_service is not None:
-            data, detected_ct = await self._auth_service.execute_with_reauth(
+            return await self._auth_service.execute_with_reauth(
                 lambda: _download_attachment_bytes(self._client, download_url)
             )
-        else:
-            data, detected_ct = await _download_attachment_bytes(self._client, download_url)
-        return analyze_attachment(filename, detected_ct or content_type, data)
+        return await _download_attachment_bytes(self._client, download_url)
 
     async def upload_file(
         self,

@@ -16,6 +16,10 @@
   - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
 
 ### Added
+- Автовход без повторного ввода логина и пароля:
+  - Чекбокс «Запомнить вход (автовход)» в `LoginDialog` (`src/ui/login_dialog.py`), сохранение учётных данных в системном хранилище Windows Credential Manager через `SecretStorage` (`src/storage/secrets.py`) и автоматический вход при запуске (`AppController.startup_auth` в `src/ui/controller.py` и `src/main.py`).
+- Открытие вложений ДЗ во внешней программе:
+  - Кнопка «Открыть файл» в `HomeworkView` (`src/ui/homework_view.py`), скачивание файла в `%LOCALAPPDATA%\JournalDesktop\attachments\` с автоопределением расширения (`HomeworkService.download_attachment_to_disk`) и открытие через `QDesktopServices.openUrl` в приложении по умолчанию (PDF, код, архивы, изображения).
 - Автосохранение черновиков ДЗ и ленивый предпросмотр вложений:
   - Автоматическое сохранение и восстановление черновика ответа (текст + путь к файлу) по каждому заданию в `LocalCacheStore` (`namespace="hw_draft"`) с автоочисткой после успешной отправки (`src/ui/homework_view.py`, `src/ui/controller.py`).
   - Кнопка «Просмотреть» для вложений ДЗ с ленивой загрузкой по требованию (`HomeworkService.inspect_attachment`) и разбором текста через `core.file_ingest.analyze_attachment`.

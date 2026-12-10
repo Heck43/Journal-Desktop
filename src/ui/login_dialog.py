@@ -6,6 +6,7 @@ from typing import Literal
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QFrame,
     QHBoxLayout,
@@ -79,6 +80,9 @@ class LoginDialog(QDialog):
         password_layout.addWidget(self._password_label)
         password_layout.addWidget(self._password_input)
 
+        self._remember_checkbox = QCheckBox("Запомнить вход (автовход)")
+        self._remember_checkbox.setChecked(True)
+
         self._progress_bar = QProgressBar()
         self._progress_bar.setRange(0, 0)
         self._progress_bar.setTextVisible(False)
@@ -123,6 +127,7 @@ class LoginDialog(QDialog):
         card_layout.addLayout(header)
         card_layout.addWidget(self._username_group)
         card_layout.addLayout(password_layout)
+        card_layout.addWidget(self._remember_checkbox)
         card_layout.addWidget(self._progress_bar)
         card_layout.addWidget(self._status_label)
         card_layout.addWidget(self._error_label)
@@ -141,6 +146,9 @@ class LoginDialog(QDialog):
     def mode(self) -> AuthMode:
         return self._mode
 
+    def remember_me(self) -> bool:
+        return self._remember_checkbox.isChecked()
+
     def set_mode(self, mode: AuthMode) -> None:
         self._mode = mode
         self.clear_error()
@@ -149,6 +157,7 @@ class LoginDialog(QDialog):
         self._username_group.setVisible(is_login)
         self._username_label.setVisible(is_login)
         self._username_input.setVisible(is_login)
+        self._remember_checkbox.setVisible(is_login)
 
         if is_login:
             self.setWindowTitle("Вход в TOP Journal")
@@ -179,6 +188,7 @@ class LoginDialog(QDialog):
         self._loading = loading
         self._username_input.setEnabled(not loading)
         self._password_input.setEnabled(not loading)
+        self._remember_checkbox.setEnabled(not loading)
         self._submit_btn.setEnabled(not loading)
         self._mode_toggle_btn.setEnabled(not loading)
         self._demo_btn.setEnabled(not loading)
