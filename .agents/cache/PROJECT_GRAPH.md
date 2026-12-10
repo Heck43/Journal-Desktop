@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 61
+- **Files indexed:** 62
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -155,7 +155,7 @@ flowchart LR
 
 ### `src/services/homework_service.py` (python-module)
 - **Symbols:** `class HomeworkResult`, `def _serialize_assignment_for_cache`, `class HomeworkService`
-- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `pathlib`, `pydantic`, `services`, `storage`, `typing`
+- **External:** `__future__`, `api`, `core`, `dataclasses`, `datetime`, `pathlib`, `pydantic`, `services`, `storage`, `typing`
 
 ### `src/services/progress_service.py` (python-module)
 - **Symbols:** `class ProgressResult`, `class ProgressService`
@@ -192,7 +192,7 @@ flowchart LR
 
 ### `src/ui/controller.py` (python-module)
 - **Symbols:** `def default_vault_path`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
-- **External:** `PySide6`, `__future__`, `api`, `collections`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
+- **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
 - **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _status_bucket`, `def _repolish`, `class HomeworkView`
@@ -241,6 +241,10 @@ flowchart LR
 ### `tests/test_homework_adapter.py` (python-module)
 - **Symbols:** `def test_normalise_top_academy_homework_item_preserves_source_id_and_attachment`, `def test_attachment_url_rejects_untrusted_host`, `def test_fetch_assignments_uses_bearer_token_and_deduplicates`, `def test_fetch_assignments_requires_token`, `def test_upload_file_posts_multipart_and_verifies_without_delete`, `def test_upload_file_refuses_existing_submission_without_mark_one`, `def test_submit_comment_replaces_mark_one_with_explicit_approval`
 - **External:** `api`, `httpx`, `json`, `pytest`
+
+### `tests/test_homework_drafts_attachments.py` (python-module)
+- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`
+- **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_homework_view.py` (python-module)
 - **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_uniqueness_check`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`

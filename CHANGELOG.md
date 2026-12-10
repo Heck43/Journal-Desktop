@@ -16,6 +16,10 @@
   - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
 
 ### Added
+- Автосохранение черновиков ДЗ и ленивый предпросмотр вложений:
+  - Автоматическое сохранение и восстановление черновика ответа (текст + путь к файлу) по каждому заданию в `LocalCacheStore` (`namespace="hw_draft"`) с автоочисткой после успешной отправки (`src/ui/homework_view.py`, `src/ui/controller.py`).
+  - Кнопка «Просмотреть» для вложений ДЗ с ленивой загрузкой по требованию (`HomeworkService.inspect_attachment`) и разбором текста через `core.file_ingest.analyze_attachment`.
+  - Набор тестов в `tests/test_homework_drafts_attachments.py`.
 - Локальный SQLite оффлайн-кэш (`src/storage/cache.py` — `LocalCacheStore` в `%LOCALAPPDATA%\JournalDesktop\journal.db`):
   - Версионирование схемы (`PRAGMA user_version = 1`), режим `WAL`, политика TTL (`14` / `30` дней), автоочистка `prune_expired()` и самовосстановление при повреждённом JSON без хранения паролей, токенов и бинарных `raw_bytes`.
   - Интеграция в `ScheduleService`, `ProgressService` (`ProgressResult`, `get_visits_with_source`), `HomeworkService` (`HomeworkResult`, `fetch_assignments_with_source`) и `AppController` (мгновенная загрузка из кэша при старте и оффлайн-фолбэк с бейджем `Кэш` и временем обновления).
