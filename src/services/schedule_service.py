@@ -12,6 +12,7 @@ from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError, ValidationResponseError
 from api.schemas import ScheduleLesson
 from services.auth_service import AuthService
+from storage.cache import LocalCacheStore
 
 
 class DataSource(str, Enum):
@@ -32,17 +33,48 @@ class ScheduleResult:
 
 
 class ScheduleService:
-    """Fetches daily lessons and tracks online vs. in-memory cache freshness."""
+    """Fetches daily lessons and tracks online vs. local SQLite/in-memory cache freshness."""
 
     def __init__(
         self,
         client: JournalApiClient,
         *,
         auth_service: AuthService | None = None,
+        cache: LocalCacheStore | None = None,
     ) -> None:
         self._client = client
         self._auth_service = auth_service
+        self._cache_store = cache
         self._cache: dict[str, ScheduleResult] = {}
+
+    def get_cached_schedule(self, date_str: str) -> ScheduleResult | None:
+        """Return cached lessons for YYYY-MM-DD from memory or SQLite without network calls."""
+        mem = self._cache.get(date_str)
+        if mem is not None:
+            return ScheduleResult(
+                date_str=mem.date_str,
+                lessons=list(mem.lessons),
+                source=DataSource.CACHE,
+                fetched_at=mem.fetched_at,
+            )
+        if self._cache_store is None:
+            return None
+        snapshot = self._cache_store.get("schedule", date_str)
+        if snapshot is None or not isinstance(snapshot.payload, list):
+            return None
+        try:
+            lessons = [ScheduleLesson.model_validate(item) for item in snapshot.payload]
+        except ValidationError:
+            self._cache_store.delete("schedule", date_str)
+            return None
+        result = ScheduleResult(
+            date_str=date_str,
+            lessons=lessons,
+            source=DataSource.CACHE,
+            fetched_at=snapshot.fetched_at,
+        )
+        self._cache[date_str] = result
+        return result
 
     async def get_schedule(
         self,
@@ -61,14 +93,9 @@ class ScheduleService:
         except (AuthenticationError, ValidationResponseError):
             raise
         except JournalApiError:
-            cached = self._cache.get(date_str) if allow_cache_fallback else None
+            cached = self.get_cached_schedule(date_str) if allow_cache_fallback else None
             if cached is not None:
-                return ScheduleResult(
-                    date_str=cached.date_str,
-                    lessons=list(cached.lessons),
-                    source=DataSource.CACHE,
-                    fetched_at=cached.fetched_at,
-                )
+                return cached
             raise
 
         if not isinstance(payload, list):
@@ -78,11 +105,19 @@ class ScheduleService:
         except ValidationError as exc:
             raise ValidationResponseError("Некорректный формат элемента расписания.") from exc
 
+        fetched_at = datetime.now(UTC)
         result = ScheduleResult(
             date_str=date_str,
             lessons=lessons,
             source=DataSource.ONLINE,
-            fetched_at=datetime.now(UTC),
+            fetched_at=fetched_at,
         )
         self._cache[date_str] = result
+        if self._cache_store is not None:
+            self._cache_store.put(
+                "schedule",
+                date_str,
+                [lesson.model_dump(mode="json") for lesson in lessons],
+                fetched_at=fetched_at,
+            )
         return result

@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 59
+- **Files indexed:** 61
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -154,18 +154,22 @@ flowchart LR
 - **External:** `__future__`, `api`, `collections`, `pydantic`, `typing`
 
 ### `src/services/homework_service.py` (python-module)
-- **Symbols:** `class HomeworkService`
-- **External:** `__future__`, `api`, `pathlib`, `services`, `typing`
+- **Symbols:** `class HomeworkResult`, `def _serialize_assignment_for_cache`, `class HomeworkService`
+- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `pathlib`, `pydantic`, `services`, `storage`, `typing`
 
 ### `src/services/progress_service.py` (python-module)
-- **Symbols:** `class ProgressService`
-- **External:** `__future__`, `api`, `pydantic`, `services`
+- **Symbols:** `class ProgressResult`, `class ProgressService`
+- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `pydantic`, `services`, `storage`
 
 ### `src/services/schedule_service.py` (python-module)
 - **Symbols:** `class DataSource`, `class ScheduleResult`, `class ScheduleService`
-- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `enum`, `pydantic`, `services`
+- **External:** `__future__`, `api`, `dataclasses`, `datetime`, `enum`, `pydantic`, `services`, `storage`
 
 ### `src/storage/__init__.py` (python-module)
+
+### `src/storage/cache.py` (python-module)
+- **Symbols:** `def default_cache_db_path`, `class CachedSnapshot`, `class LocalCacheStore`
+- **External:** `__future__`, `dataclasses`, `datetime`, `json`, `os`, `pathlib`, `sqlite3`, `typing`
 
 ### `src/storage/db.py` (python-module)
 - **Symbols:** `class Base`, `def get_db`
@@ -225,6 +229,10 @@ flowchart LR
 ### `tests/test_app_controller.py` (python-module)
 - **Symbols:** `def qapp`, `def _wait_until`, `def _make_mock_client`, `def test_main_window_profile_status_and_views`, `def test_login_dialog_demo_requested_signal`, `def test_controller_demo_mode_populates_views_and_profile`, `def test_controller_vault_unlock_error_and_success`, `def test_controller_login_error_and_success`
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `httpx`, `os`, `pathlib`, `pytest`, `storage`, `ui`
+
+### `tests/test_cache.py` (python-module)
+- **Symbols:** `def test_local_cache_store_persists_across_restarts_and_prunes_expired`, `def test_local_cache_store_recovers_from_corrupt_json`, `def test_services_persist_to_sqlite_and_fallback_offline`, `def test_homework_cache_strips_attachment_raw_bytes`, `def test_controller_warm_loads_cached_views_on_startup`
+- **External:** `PySide6`, `__future__`, `api`, `datetime`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `sqlite3`, `storage`, `ui`
 
 ### `tests/test_file_ingest.py` (python-module)
 - **Symbols:** `def test_text_code_attachment_is_extracted`, `def test_image_is_recognized_without_text_extraction`, `def test_zip_reads_safe_text_members_without_extracting_paths`, `def test_safe_filename_strips_traversal_and_controlled_paths`, `def test_extensionless_pdf_is_recognized_from_content_type`, `def test_zip_without_supported_text_files_is_not_marked_as_readable`, `def test_pdf_is_recognized_from_magic_bytes_when_cdn_omits_mime_type`, `def test_image_is_recognized_from_magic_bytes_when_named_bin`
