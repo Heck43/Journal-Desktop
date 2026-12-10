@@ -272,8 +272,9 @@ class AppController(QObject):
             self._login_dialog.activateWindow()
             return self._login_dialog
 
-        mode: AuthMode = "unlock" if self._vault.exists else "login"
-        dialog = self._window.create_login_dialog(mode)
+        vault_exists = self._vault.exists
+        mode: AuthMode = "unlock" if vault_exists else "login"
+        dialog = self._window.create_login_dialog(mode, vault_exists=vault_exists)
         dialog.unlock_requested.connect(
             lambda master_pw: self._handle_unlock(dialog, master_pw)
         )
@@ -304,6 +305,13 @@ class AppController(QObject):
         dialog.accept()
 
     def _handle_unlock(self, dialog: LoginDialog, master_password: str) -> None:
+        if not self._vault.exists:
+            dialog.set_mode("login")
+            dialog.show_error(
+                "Хранилище vault.enc ещё не создано. Войдите по логину и паролю."
+            )
+            return
+
         dialog.set_loading(True, "Расшифровка vault.enc и вход...")
 
         async def task() -> UserInfo:
@@ -708,6 +716,8 @@ def format_exception_message(exc: Exception) -> str:
     """Convert storage/API exceptions into concise user-facing Russian messages."""
     if isinstance(exc, VaultDecryptionError):
         return "Неверный мастер-пароль или повреждён vault.enc."
+    if isinstance(exc, VaultFormatError) and "does not exist" in str(exc).lower():
+        return "Хранилище vault.enc ещё не создано. Войдите по логину и паролю."
     if isinstance(exc, (VaultFormatError, VaultError)):
         return f"Ошибка хранилища: {exc}"
     if isinstance(exc, AuthenticationError):

@@ -380,8 +380,10 @@ class MainWindow(QMainWindow):
             btn.setProperty("active", "true" if idx == index else "false")
             _repolish(btn)
 
-    def create_login_dialog(self, mode: AuthMode = "unlock") -> LoginDialog:
-        return LoginDialog(self, mode=mode)
+    def create_login_dialog(
+        self, mode: AuthMode = "unlock", *, vault_exists: bool = True
+    ) -> LoginDialog:
+        return LoginDialog(self, mode=mode, vault_exists=vault_exists)
 
     def _build_placeholder(self, title: str, description: str) -> QWidget:
         page = QWidget()

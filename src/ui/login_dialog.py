@@ -31,9 +31,12 @@ class LoginDialog(QDialog):
         self,
         parent: QWidget | None = None,
         mode: AuthMode = "unlock",
+        *,
+        vault_exists: bool = True,
     ) -> None:
         super().__init__(parent)
         self._mode: AuthMode = mode
+        self._vault_exists = vault_exists
         self._loading = False
 
         self.setModal(True)
@@ -157,6 +160,7 @@ class LoginDialog(QDialog):
             self._password_input.setPlaceholderText("Пароль от портала")
             self._submit_btn.setText("Войти")
             self._mode_toggle_btn.setText("Вернуться к мастер-паролю")
+            self._mode_toggle_btn.setVisible(self._vault_exists)
             self._username_input.setFocus()
         else:
             self.setWindowTitle("Разблокировка хранилища")
@@ -168,6 +172,7 @@ class LoginDialog(QDialog):
             self._password_input.setPlaceholderText("Мастер-пароль")
             self._submit_btn.setText("Разблокировать")
             self._mode_toggle_btn.setText("Войти с логином и паролем")
+            self._mode_toggle_btn.setVisible(True)
             self._password_input.setFocus()
 
     def set_loading(self, loading: bool, message: str = "Выполняется проверка...") -> None:

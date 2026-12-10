@@ -66,6 +66,7 @@
 - Расширен `.gitignore` правилами для артефактов сборки (`.exe`, `.msi`, `*.spec`) и локальных БД (`*.db`, `*.sqlite*`).
 
 ### Fixed
+- `LoginDialog` и `AppController` (`src/ui/login_dialog.py`, `src/ui/controller.py`): при отсутствии `vault.enc` скрыта кнопка переключения в режим разблокировки мастер-паролем и добавлена понятная обработка отсутствующего хранилища вместо ошибки `Vault file does not exist`.
 - `AsyncWorker` (`src/ui/workers.py`): переведён на единый постоянный фоновый `asyncio` event loop (`run_coroutine_threadsafe`), что устранило `RuntimeError: Event loop is closed` при последовательных запросах через `JournalApiClient` / `httpx.AsyncClient`.
 - `VisitRecord` (`src/api/schemas.py`) и `_visit_to_entry` (`src/ui/controller.py`): `status_was` сделан опциональным (`int | None = None`), так как живой API возвращает `null` в части записей посещаемости.
 - `ProgressView.set_error` (`src/ui/progress_view.py`): сбрасывает устаревшие KPI-счётчики при отображении ошибки.
