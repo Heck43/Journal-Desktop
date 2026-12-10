@@ -226,3 +226,43 @@ async def test_homework_service_download_attachment_to_disk_sniffs_extension(tmp
         assert saved.read_bytes().startswith(b"%PDF-1.7")
     finally:
         await client.aclose()
+
+
+def test_homework_view_long_subject_and_attachment_do_not_overflow_width() -> None:
+    app = _qapp()
+    view = HomeworkView()
+    view.resize(820, 620)
+    view.show()
+
+    long_subject = "Иностранный язык в профессиональной деятельности РПО (очень длинное название)"
+    long_attachment = "AJEtvKJ_MTPM08I5ZtqLyTFa9JVh454_very_long_token_filename_without_spaces.pdf"
+    view.set_entries(
+        [
+            HomeworkEntry(
+                "hw-long",
+                long_subject,
+                "Очень длинный заголовок домашнего задания для проверки переноса",
+                "2026-12-20",
+                "Активно",
+                "Условие",
+                attachment_name=long_attachment,
+                attachment_url="https://journal.top-academy.ru/files/long.pdf",
+            )
+        ],
+        source="online",
+    )
+    app.processEvents()
+
+    assert view._attachment_bar.isVisible()
+    assert view._submit_btn.isVisible()
+    assert view._open_attachment_btn.geometry().right() <= view.width()
+    assert view._submit_btn.geometry().right() <= view.width()
+    view.close()
+
+
+def test_normalise_item_replaces_literal_null_theme() -> None:
+    from api.homework_adapter import _normalise_item
+
+    item = _normalise_item({"id": 101, "name_spec": "Английский", "theme": "null"})
+    assert item is not None
+    assert item.title == "Домашнее задание"

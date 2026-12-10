@@ -90,8 +90,15 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
     if raw_id is None:
         return None
 
-    subject = _get_field(item, "name_spec") or "Без предмета"
-    title = _get_field(item, "theme") or "Домашнее задание"
+    subject = str(_get_field(item, "name_spec") or "").strip()
+    if not subject or subject.lower() in {"null", "none"}:
+        subject = "Без предмета"
+    raw_title = str(_get_field(item, "theme") or "").strip()
+    title = (
+        "Домашнее задание"
+        if not raw_title or raw_title.lower() in {"null", "none"}
+        else raw_title
+    )
     instruction_parts: list[str] = []
     nested_comment = _get_field(item, "homework_comment")
 
@@ -116,7 +123,7 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
 
     if attachments:
         instruction_parts.append(
-            "В задании есть вложение. Оно будет скачано и передано на анализ вместе с условием."
+            "В задании есть вложение — используйте кнопки «Открыть файл» или «Текст» выше."
         )
 
     raw_due_date = _get_field(item, "completion_time") or _get_field(item, "overdue_time")

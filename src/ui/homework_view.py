@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QPushButton,
     QScrollArea,
+    QSizePolicy,
     QSplitter,
     QStackedWidget,
     QVBoxLayout,
@@ -232,10 +233,12 @@ class HomeworkView(QWidget):
         detail_scroll.setWidgetResizable(True)
         detail_scroll.setFrameShape(QFrame.Shape.NoFrame)
         detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        detail_scroll.setMinimumWidth(0)
 
         detail_content = QWidget()
+        detail_content.setMinimumWidth(0)
         right_layout = QVBoxLayout(detail_content)
-        right_layout.setContentsMargins(14, 0, 4, 8)
+        right_layout.setContentsMargins(14, 0, 8, 8)
         right_layout.setSpacing(10)
 
         title_row = QHBoxLayout()
@@ -245,6 +248,7 @@ class HomeworkView(QWidget):
         self._detail_title = QLabel("Выберите задание")
         self._detail_title.setObjectName("sectionTitle")
         self._detail_title.setWordWrap(True)
+        self._detail_title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
         self._detail_status = QLabel()
         self._detail_status.setObjectName("hwStatusBadge")
@@ -259,32 +263,38 @@ class HomeworkView(QWidget):
 
         self._detail_subject = QLabel("—")
         self._detail_subject.setObjectName("mutedText")
+        self._detail_subject.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self._meta_sep = QLabel("·")
         self._meta_sep.setObjectName("mutedText")
         self._detail_deadline = QLabel("—")
         self._detail_deadline.setObjectName("mutedText")
 
+        meta_row.addWidget(self._detail_subject, 1)
+        meta_row.addWidget(self._meta_sep)
+        meta_row.addWidget(self._detail_deadline)
+
+        self._attachment_bar = QWidget()
+        attachment_row = QHBoxLayout(self._attachment_bar)
+        attachment_row.setContentsMargins(0, 0, 0, 0)
+        attachment_row.setSpacing(8)
+
         self._detail_attachment = QLabel()
         self._detail_attachment.setObjectName("pillBadge")
-        self._detail_attachment.hide()
+        self._detail_attachment.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._detail_attachment.setMinimumWidth(80)
 
         self._preview_attachment_btn = QPushButton("Текст")
         self._preview_attachment_btn.setToolTip("Показать извлечённый текст вложения")
         self._preview_attachment_btn.clicked.connect(self._on_preview_attachment)
-        self._preview_attachment_btn.hide()
 
         self._open_attachment_btn = QPushButton("Открыть файл")
         self._open_attachment_btn.setToolTip("Скачать и открыть в программе по умолчанию")
         self._open_attachment_btn.clicked.connect(self._on_open_attachment)
-        self._open_attachment_btn.hide()
 
-        meta_row.addWidget(self._detail_subject)
-        meta_row.addWidget(self._meta_sep)
-        meta_row.addWidget(self._detail_deadline)
-        meta_row.addStretch(1)
-        meta_row.addWidget(self._detail_attachment)
-        meta_row.addWidget(self._preview_attachment_btn)
-        meta_row.addWidget(self._open_attachment_btn)
+        attachment_row.addWidget(self._detail_attachment, 1)
+        attachment_row.addWidget(self._preview_attachment_btn)
+        attachment_row.addWidget(self._open_attachment_btn)
+        self._attachment_bar.hide()
 
         inspector_card = QFrame()
         inspector_card.setObjectName("hwInspectorCard")
@@ -393,6 +403,7 @@ class HomeworkView(QWidget):
 
         right_layout.addLayout(title_row)
         right_layout.addLayout(meta_row)
+        right_layout.addWidget(self._attachment_bar)
         right_layout.addWidget(inspector_card)
         right_layout.addWidget(self._feedback_card)
         right_layout.addWidget(composer_panel)
@@ -645,7 +656,11 @@ class HomeworkView(QWidget):
         self._detail_status.show()
 
         has_attachment = bool(entry.attachment_name)
-        self._detail_attachment.setText(entry.attachment_name)
+        elided_name = self._detail_attachment.fontMetrics().elidedText(
+            entry.attachment_name, Qt.TextElideMode.ElideMiddle, 280
+        )
+        self._detail_attachment.setText(elided_name)
+        self._detail_attachment.setToolTip(entry.attachment_name)
         self._detail_attachment.setVisible(has_attachment)
         self._preview_attachment_btn.setVisible(has_attachment)
         self._preview_attachment_btn.setEnabled(has_attachment)
@@ -653,6 +668,7 @@ class HomeworkView(QWidget):
         self._open_attachment_btn.setVisible(has_attachment)
         self._open_attachment_btn.setEnabled(has_attachment)
         self._open_attachment_btn.setText("Открыть файл")
+        self._attachment_bar.setVisible(has_attachment)
 
         has_grade = bool(entry.grade.strip())
         has_comment = bool(entry.teacher_comment.strip())
@@ -734,6 +750,7 @@ class HomeworkView(QWidget):
         self._detail_attachment.hide()
         self._preview_attachment_btn.hide()
         self._open_attachment_btn.hide()
+        self._attachment_bar.hide()
         self._detail_grade.clear()
         self._detail_teacher_comment.clear()
         self._feedback_card.hide()
