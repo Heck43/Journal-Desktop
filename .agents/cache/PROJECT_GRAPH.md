@@ -1,8 +1,8 @@
 # Project Dependency Graph
 
-- **Files indexed:** 58
+- **Files indexed:** 59
 - **Internal dependency edges:** 14
-- **Entry points / Rules / Skills:** 9
+- **Entry points / Rules / Skills:** 10
 
 ## Entry Points & Key Roots
 - `.agents/skills/anti-ai-slop/SKILL.md` (skill)
@@ -13,6 +13,7 @@
 - `.agents/skills/project-onboarding/SKILL.md` (skill)
 - `AGENTS.md` (rule)
 - `cli.py` (entry-point)
+- `scripts/build_exe.py` (entry-point)
 - `src/main.py` (entry-point)
 
 ## Dependency Map (Mermaid)
@@ -104,9 +105,13 @@ flowchart LR
 ### `docs/SECURITY_VAULT_PLAN.md` (doc)
 - **Used by:** `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`
 
+### `scripts/build_exe.py` (entry-point)
+- **Symbols:** `def _generate_app_icon`, `def build_executable`, `def main`
+- **External:** `PySide6`, `__future__`, `argparse`, `os`, `pathlib`, `subprocess`, `sys`
+
 ### `src/main.py` (entry-point)
-- **Symbols:** `def main`
-- **External:** `PySide6`, `__future__`, `collections`, `sys`, `ui`
+- **Symbols:** `def _set_windows_app_id`, `def main`
+- **External:** `PySide6`, `__future__`, `collections`, `ctypes`, `sys`, `ui`
 
 ### `src/api/__init__.py` (python-module)
 

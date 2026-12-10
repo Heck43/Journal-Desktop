@@ -26,6 +26,12 @@ python -m pip install -e ".[ingest,dev]"
   ```powershell
   python .agents/skills/codebase-graph/scripts/build_graph.py --summary
   ```
+- **Сборка Windows `.exe` (PyInstaller):**
+  ```powershell
+  python -m pip install -e ".[build]"
+  python scripts/build_exe.py            # единый файл dist/JournalDesktop.exe
+  python scripts/build_exe.py --onedir   # папка dist/JournalDesktop/
+  ```
 - **Проверка готовности ветки к слиянию / пушу:**
   ```powershell
   python .agents/skills/git-feature-changelog/scripts/check_release_ready.py
