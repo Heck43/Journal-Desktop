@@ -1,0 +1,538 @@
+"""Application controller wiring MainWindow, LoginDialog, services, vault, and workers."""
+
+from __future__ import annotations
+
+import logging
+import os
+from collections.abc import Callable, Coroutine
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from PySide6.QtCore import QObject, QThreadPool
+
+from api.client import JournalApiClient
+from api.exceptions import AuthenticationError, JournalApiError
+from api.schemas import DiaryAssignment, DiaryAttachment, ScheduleLesson, UserInfo, VisitRecord
+from services.auth_service import AuthService
+from services.homework_service import HomeworkService
+from services.progress_service import ProgressService
+from services.schedule_service import DataSource, ScheduleResult, ScheduleService
+from storage.secrets import VaultDecryptionError, VaultError, VaultFormatError
+from storage.vault import EncryptedCredentialsVault
+from ui.homework_view import HomeworkEntry
+from ui.login_dialog import AuthMode, LoginDialog
+from ui.main_window import MainWindow
+from ui.progress_view import ProgressEntry
+from ui.schedule_view import ScheduleEntry, SourceStatus
+from ui.workers import AsyncWorker
+
+logger = logging.getLogger(__name__)
+
+
+def default_vault_path() -> Path:
+    """Return the default Windows LOCALAPPDATA path for vault.enc."""
+    local_app_data = os.environ.get("LOCALAPPDATA")
+    base_dir = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
+    return base_dir / "JournalDesktop" / "vault.enc"
+
+
+def _lesson_to_entry(lesson: ScheduleLesson) -> ScheduleEntry:
+    return ScheduleEntry(
+        time=f"{lesson.started_at} - {lesson.finished_at}",
+        subject=lesson.subject_name,
+        teacher=lesson.teacher_name or "",
+        room=lesson.room_name or "",
+        topic=lesson.theme or "",
+    )
+
+
+def _visit_to_entry(record: VisitRecord) -> ProgressEntry:
+    marks = [
+        str(m)
+        for m in (
+            record.class_work_mark,
+            record.home_work_mark,
+            record.control_work_mark,
+            record.lab_work_mark,
+        )
+        if m is not None
+    ]
+    if record.status_was is None:
+        attendance = "—"
+    elif record.status_was == 1:
+        attendance = "Присутствовал"
+    else:
+        attendance = "Пропуск"
+    return ProgressEntry(
+        date=record.date_visit,
+        subject=record.spec_name,
+        teacher=record.teacher_name or "",
+        attendance=attendance,
+        grade=", ".join(marks),
+        comment=record.lesson_theme or "",
+    )
+
+
+def _assignment_to_entry(assignment: DiaryAssignment) -> HomeworkEntry:
+    attachment_name = ", ".join(att.filename for att in assignment.attachments if att.filename)
+    return HomeworkEntry(
+        assignment_id=assignment.source_id or assignment.title,
+        subject=assignment.subject,
+        title=assignment.title,
+        deadline=assignment.due_date or "Без срока",
+        status="Активно",
+        description=assignment.instructions,
+        attachment_name=attachment_name,
+    )
+
+
+def _demo_schedule_entries() -> list[ScheduleEntry]:
+    return [
+        ScheduleEntry(
+            time="09:00 - 10:30",
+            subject="Архитектура ПО на Python",
+            teacher="Иванов И.И.",
+            room="304",
+            topic="Асинхронные клиенты и сервисный слой",
+        ),
+        ScheduleEntry(
+            time="10:45 - 12:15",
+            subject="Базы данных и SQL",
+            teacher="Петрова Е.А.",
+            room="208",
+            topic="Индексы, транзакции и миграции SQLite",
+        ),
+        ScheduleEntry(
+            time="12:45 - 14:15",
+            subject="Разработка Desktop UI",
+            teacher="Сидоров А.В.",
+            room="412",
+            topic="PySide6, сигналы и фоновые воркеры",
+        ),
+    ]
+
+
+def _demo_visits() -> list[VisitRecord]:
+    return [
+        VisitRecord(
+            date_visit="2026-12-08",
+            spec_name="Архитектура ПО на Python",
+            status_was=1,
+            lesson_number=1,
+            teacher_name="Иванов И.И.",
+            lesson_theme="Слои приложения",
+            class_work_mark=5,
+            home_work_mark=5,
+        ),
+        VisitRecord(
+            date_visit="2026-12-09",
+            spec_name="Базы данных и SQL",
+            status_was=1,
+            lesson_number=2,
+            teacher_name="Петрова Е.А.",
+            lesson_theme="Нормализация",
+            class_work_mark=4,
+            lab_work_mark=5,
+        ),
+        VisitRecord(
+            date_visit="2026-12-10",
+            spec_name="Разработка Desktop UI",
+            status_was=2,
+            lesson_number=3,
+            teacher_name="Сидоров А.В.",
+            lesson_theme="Модели и представления",
+            home_work_mark=4,
+        ),
+    ]
+
+
+def _demo_assignments() -> list[DiaryAssignment]:
+    return [
+        DiaryAssignment(
+            subject="Архитектура ПО на Python",
+            title="Реализовать сервисный слой с ретраями",
+            instructions="Подготовьте сервис расписания с валидацией Pydantic и тестами.",
+            due_date="2026-12-14",
+            source_id="demo-hw-1",
+            attachments=[
+                DiaryAttachment(
+                    filename="architecture_checklist.pdf",
+                    source_key="demo-att-1",
+                    content_type="application/pdf",
+                )
+            ],
+        ),
+        DiaryAssignment(
+            subject="Базы данных и SQL",
+            title="Оптимизация запросов к SQLite",
+            instructions="Добавьте составной индекс и сравните EXPLAIN QUERY PLAN.",
+            due_date="2026-12-16",
+            source_id="demo-hw-2",
+        ),
+    ]
+
+
+class AppController(QObject):
+    """Coordinates UI views, LoginDialog, EncryptedCredentialsVault, and API services."""
+
+    def __init__(
+        self,
+        window: MainWindow,
+        *,
+        vault: EncryptedCredentialsVault | None = None,
+        client: JournalApiClient | None = None,
+        auth_service: AuthService | None = None,
+        schedule_service: ScheduleService | None = None,
+        progress_service: ProgressService | None = None,
+        homework_service: HomeworkService | None = None,
+        thread_pool: QThreadPool | None = None,
+    ) -> None:
+        super().__init__(window)
+        self._window = window
+        self._vault = vault or EncryptedCredentialsVault(default_vault_path())
+        self._client = client or JournalApiClient()
+        self._auth_service = auth_service or AuthService(self._client, on_reauth=self._reauth_from_vault)
+        self._schedule_service = schedule_service or ScheduleService(
+            self._client, auth_service=self._auth_service
+        )
+        self._progress_service = progress_service or ProgressService(
+            self._client, auth_service=self._auth_service
+        )
+        self._homework_service = homework_service or HomeworkService(
+            self._client, auth_service=self._auth_service
+        )
+        self._thread_pool = thread_pool or QThreadPool.globalInstance()
+        self._active_workers: set[AsyncWorker] = set()
+        self._demo_mode = False
+        self._current_user: UserInfo | None = None
+        self._login_dialog: LoginDialog | None = None
+
+        self._window.login_requested.connect(self.open_login_dialog)
+        self._connect_view_signals()
+
+    @property
+    def is_demo_mode(self) -> bool:
+        return self._demo_mode
+
+    @property
+    def current_user(self) -> UserInfo | None:
+        return self._current_user
+
+    def _connect_view_signals(self) -> None:
+        schedule_view = self._window.schedule_view()
+        schedule_view.refresh_requested.connect(self.refresh_schedule)
+        date_signal = getattr(schedule_view, "date_changed", None)
+        if date_signal is not None:
+            date_signal.connect(self.refresh_schedule)
+
+        progress_view = self._window.progress_view()
+        progress_refresh = getattr(progress_view, "refresh_requested", None)
+        if progress_refresh is not None:
+            progress_refresh.connect(self.refresh_progress)
+
+        homework_view = self._window.homework_view()
+        homework_refresh = getattr(homework_view, "refresh_requested", None)
+        if homework_refresh is not None:
+            homework_refresh.connect(self.refresh_homework)
+
+        submit_signal = getattr(homework_view, "submit_requested", None)
+        if submit_signal is not None:
+            submit_signal.connect(self._handle_submit_homework)
+
+    async def _reauth_from_vault(self) -> str | None:
+        if not self._vault.is_unlocked:
+            return None
+        username, password = self._vault.load()
+        auth = await self._auth_service.login(username, password)
+        return auth.access_token
+
+    def open_login_dialog(self) -> LoginDialog:
+        if self._login_dialog is not None and self._login_dialog.isVisible():
+            self._login_dialog.raise_()
+            self._login_dialog.activateWindow()
+            return self._login_dialog
+
+        mode: AuthMode = "unlock" if self._vault.exists else "login"
+        dialog = self._window.create_login_dialog(mode)
+        dialog.unlock_requested.connect(
+            lambda master_pw: self._handle_unlock(dialog, master_pw)
+        )
+        dialog.login_requested.connect(
+            lambda username, pw: self._handle_login(dialog, username, pw)
+        )
+        dialog.demo_requested.connect(lambda: self._handle_demo_mode(dialog))
+        dialog.finished.connect(lambda _code: self._clear_login_dialog(dialog))
+        self._login_dialog = dialog
+        dialog.open()
+        return dialog
+
+    def _clear_login_dialog(self, dialog: LoginDialog) -> None:
+        if self._login_dialog is dialog:
+            self._login_dialog = None
+
+    def enable_demo_mode(self) -> None:
+        self._demo_mode = True
+        self._current_user = None
+        self._window.set_profile_status("[DEMO] Режим просмотра", "Демонстрационные данные")
+        self._set_status("[DEMO] Активен демонстрационный режим")
+        self._apply_demo_schedule()
+        self._apply_demo_progress()
+        self._apply_demo_homework()
+
+    def _handle_demo_mode(self, dialog: LoginDialog) -> None:
+        self.enable_demo_mode()
+        dialog.accept()
+
+    def _handle_unlock(self, dialog: LoginDialog, master_password: str) -> None:
+        dialog.set_loading(True, "Расшифровка vault.enc и вход...")
+
+        async def task() -> UserInfo:
+            try:
+                self._vault.unlock(master_password)
+                username, password = self._vault.load()
+                await self._auth_service.login(username, password)
+                return await self._auth_service.get_user_info()
+            except (VaultError, AuthenticationError, JournalApiError) as exc:
+                raise RuntimeError(format_exception_message(exc)) from exc
+
+        def on_success(user: object) -> None:
+            assert isinstance(user, UserInfo)
+            self._on_authenticated(user, dialog)
+
+        def on_error(message: str) -> None:
+            dialog.set_loading(False)
+            dialog.show_error(message)
+            self._set_status(f"Ошибка разблокировки: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _handle_login(self, dialog: LoginDialog, username: str, password: str) -> None:
+        dialog.set_loading(True, "Выполняется вход...")
+
+        async def task() -> UserInfo:
+            try:
+                await self._auth_service.login(username, password)
+                user = await self._auth_service.get_user_info()
+                if self._vault.is_unlocked:
+                    self._vault.save(username, password)
+                return user
+            except (VaultError, AuthenticationError, JournalApiError) as exc:
+                raise RuntimeError(format_exception_message(exc)) from exc
+
+        def on_success(user: object) -> None:
+            assert isinstance(user, UserInfo)
+            self._on_authenticated(user, dialog)
+
+        def on_error(message: str) -> None:
+            dialog.set_loading(False)
+            dialog.show_error(message)
+            self._set_status(f"Ошибка входа: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _on_authenticated(self, user: UserInfo, dialog: LoginDialog | None = None) -> None:
+        self._demo_mode = False
+        self._current_user = user
+        subtitle = user.group_name or user.email or "Авторизован"
+        self._window.set_profile_status(user.full_name, subtitle)
+        self._set_status(f"Выполнен вход: {user.full_name}", 4000)
+        if dialog is not None:
+            dialog.set_loading(False)
+            dialog.accept()
+        self.refresh_all()
+
+    def refresh_all(self) -> None:
+        self.refresh_schedule()
+        self.refresh_progress()
+        self.refresh_homework()
+
+    def refresh_schedule(self, date_str: str | None = None) -> None:
+        if self._demo_mode:
+            self._apply_demo_schedule()
+            return
+
+        view = self._window.schedule_view()
+        if not self._auth_service.is_authenticated:
+            view.set_error("Требуется авторизация для загрузки расписания.")
+            return
+
+        target_date = date_str or self._selected_schedule_date()
+        view.set_loading("Загрузка расписания...")
+
+        async def task() -> ScheduleResult:
+            return await self._schedule_service.get_schedule(target_date)
+
+        def on_success(result: object) -> None:
+            assert isinstance(result, ScheduleResult)
+            entries = [_lesson_to_entry(lesson) for lesson in result.lessons]
+            source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
+            updated_at = result.fetched_at.astimezone().strftime("%H:%M")
+            view.set_schedule(entries, source=source, updated_at=updated_at)
+
+        def on_error(message: str) -> None:
+            view.set_error(message)
+            self._set_status(f"Расписание: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def refresh_progress(self) -> None:
+        if self._demo_mode:
+            self._apply_demo_progress()
+            return
+
+        view = self._window.progress_view()
+        if not self._auth_service.is_authenticated:
+            self._call_if_present(view, "set_error", "Требуется авторизация для загрузки оценок.")
+            return
+
+        self._call_if_present(view, "set_loading", "Загрузка оценок и посещаемости...")
+
+        async def task() -> list[VisitRecord]:
+            return await self._progress_service.get_visits()
+
+        def on_success(records: object) -> None:
+            assert isinstance(records, list)
+            entries = [_visit_to_entry(r) for r in records]
+            self._call_if_present(view, "set_entries", entries, source="online")
+
+        def on_error(message: str) -> None:
+            self._call_if_present(view, "set_error", message)
+            self._set_status(f"Оценки: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def refresh_homework(self) -> None:
+        if self._demo_mode:
+            self._apply_demo_homework()
+            return
+
+        view = self._window.homework_view()
+        if not self._auth_service.is_authenticated:
+            self._call_if_present(
+                view, "set_error", "Требуется авторизация для загрузки домашних заданий."
+            )
+            return
+
+        self._call_if_present(view, "set_loading", "Загрузка списка домашних заданий...")
+        self._set_status("Загрузка списка домашних заданий...")
+
+        async def task() -> list[DiaryAssignment]:
+            return await self._homework_service.fetch_assignments(include_attachments=False)
+
+        def on_success(assignments: object) -> None:
+            assert isinstance(assignments, list)
+            entries = [_assignment_to_entry(a) for a in assignments]
+            self._call_if_present(view, "set_entries", entries, source="online")
+            self._set_status(f"Домашние задания: загружено {len(entries)}", 4000)
+
+        def on_error(message: str) -> None:
+            self._call_if_present(view, "set_error", message)
+            self._set_status(f"Домашние задания: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _handle_submit_homework(
+        self,
+        assignment_id: str,
+        comment: str,
+        file_path: str,
+        allow_overwrite: bool,
+    ) -> None:
+        if self._demo_mode:
+            self._set_status("[DEMO] Отправка ответа отключена в демо-режиме", 4000)
+            return
+
+        async def task() -> dict[str, Any]:
+            if file_path.strip():
+                return await self._homework_service.upload_file(
+                    assignment_id,
+                    file_path,
+                    comment=comment,
+                    replace_mark_one=allow_overwrite,
+                )
+            return await self._homework_service.submit_comment(
+                assignment_id,
+                comment,
+                replace_mark_one=allow_overwrite,
+            )
+
+        def on_success(_result: object) -> None:
+            self._set_status("Решение по домашнему заданию отправлено", 4000)
+            self.refresh_homework()
+
+        def on_error(message: str) -> None:
+            self._set_status(f"Ошибка отправки ДЗ: {message}", 5000)
+
+        self._run_async(task, on_result=on_success, on_error=on_error)
+
+    def _apply_demo_schedule(self) -> None:
+        view = self._window.schedule_view()
+        view.set_schedule(_demo_schedule_entries(), source="cache", updated_at="[DEMO]")
+
+    def _apply_demo_progress(self) -> None:
+        view = self._window.progress_view()
+        entries = [_visit_to_entry(r) for r in _demo_visits()]
+        self._call_if_present(view, "set_entries", entries, source="cache", updated_at="[DEMO]")
+
+    def _apply_demo_homework(self) -> None:
+        view = self._window.homework_view()
+        entries = [_assignment_to_entry(a) for a in _demo_assignments()]
+        self._call_if_present(view, "set_entries", entries, source="cache", updated_at="[DEMO]")
+
+    def _selected_schedule_date(self) -> str:
+        view = self._window.schedule_view()
+        getter = getattr(view, "selected_date", None)
+        if callable(getter):
+            selected = getter()
+            if isinstance(selected, str) and selected:
+                return selected
+        return date.today().isoformat()
+
+    def _set_status(self, message: str, timeout_ms: int = 0) -> None:
+        status_bar = self._window.statusBar()
+        if status_bar is not None:
+            status_bar.showMessage(message, timeout_ms)
+
+    @staticmethod
+    def _call_if_present(target: Any, method_name: str, *args: Any, **kwargs: Any) -> bool:
+        method = getattr(target, method_name, None)
+        if callable(method):
+            method(*args, **kwargs)
+            return True
+        return False
+
+    def _run_async(
+        self,
+        coro_fn: Callable[[], Coroutine[Any, Any, Any]],
+        *,
+        on_result: Callable[[object], None],
+        on_error: Callable[[str], None],
+    ) -> AsyncWorker:
+        worker = AsyncWorker(coro_fn)
+        self._active_workers.add(worker)
+        worker.signals.result.connect(on_result)
+        worker.signals.error.connect(lambda msg: on_error(self._format_error(msg)))
+        worker.signals.finished.connect(lambda: self._active_workers.discard(worker))
+        self._thread_pool.start(worker)
+        return worker
+
+    @staticmethod
+    def _format_error(message: str) -> str:
+        if not message:
+            return "Неизвестная ошибка."
+        return message
+
+
+def format_exception_message(exc: Exception) -> str:
+    """Convert storage/API exceptions into concise user-facing Russian messages."""
+    if isinstance(exc, VaultDecryptionError):
+        return "Неверный мастер-пароль или повреждён vault.enc."
+    if isinstance(exc, (VaultFormatError, VaultError)):
+        return f"Ошибка хранилища: {exc}"
+    if isinstance(exc, AuthenticationError):
+        return "Неверный логин или пароль."
+    if isinstance(exc, JournalApiError):
+        return str(exc)
+    logger.warning("Unexpected controller error: %s", exc)
+    return str(exc) or exc.__class__.__name__
