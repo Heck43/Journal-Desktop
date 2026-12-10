@@ -8,13 +8,14 @@ from collections.abc import Generator
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QEventLoop, QThreadPool, QTimer
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEventLoop, Qt, QThreadPool, QTimer
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 
 from ui.login_dialog import LoginDialog
-from ui.main_window import MainWindow
+from ui.main_window import CommandPaletteDialog, MainWindow
 from ui.schedule_view import ScheduleEntry, ScheduleView
-from ui.theme import apply_theme
+from ui.theme import DARK_THEME, DEFAULT_THEME, LINEAR_DARK_THEME, apply_theme, build_stylesheet
 from ui.workers import AsyncWorker
 
 
@@ -211,3 +212,170 @@ def test_async_worker_reuses_persistent_event_loop(qapp: QApplication) -> None:
 
     assert len(ids) == 2
     assert ids[0] == ids[1]
+
+
+def test_linear_dark_theme_tokens_and_stylesheet(qapp: QApplication) -> None:
+    assert DARK_THEME is LINEAR_DARK_THEME
+    assert DEFAULT_THEME is LINEAR_DARK_THEME
+    assert LINEAR_DARK_THEME.window_bg == "#0A0B0F"
+    assert LINEAR_DARK_THEME.accent == "#6366F1"
+
+    qss = build_stylesheet(LINEAR_DARK_THEME)
+    required_fragments = (
+        "#0A0B0F",
+        "#6366F1",
+        "#navRail",
+        "#topBar",
+        "#cmdPalette",
+        "#weekToolbar",
+        "#timelineSurface",
+        "#daySummaryPanel",
+        "#subjectMasteryPanel",
+        "#composerPanel",
+        "QScrollBar:vertical",
+        "QScrollBar::handle:vertical",
+        "QScrollBar:horizontal",
+        "QScrollBar::handle:horizontal",
+    )
+    for fragment in required_fragments:
+        assert fragment in qss, f"Missing expected QSS token/selector: {fragment}"
+
+    assert qapp.styleSheet() == qss
+
+
+def test_main_window_rail_top_bar_avatar_and_refresh(qapp: QApplication) -> None:
+    window = MainWindow()
+
+    nav_items = window.findChildren(QPushButton, "navItem")
+    assert len(nav_items) == 3
+
+    breadcrumb = window.findChild(QLabel, "breadcrumbLabel")
+    avatar = window.findChild(QLabel, "avatarBadge")
+    assert breadcrumb is not None
+    assert avatar is not None
+
+    assert [btn.property("active") for btn in nav_items] == ["true", "false", "false"]
+    assert breadcrumb.text() == "ITTOP  /  Расписание"
+
+    nav_items[1].click()
+    assert window.current_section_index() == 1
+    assert [btn.property("active") for btn in nav_items] == ["false", "true", "false"]
+    assert breadcrumb.text() == "ITTOP  /  Оценки"
+
+    nav_items[2].click()
+    assert window.current_section_index() == 2
+    assert [btn.property("active") for btn in nav_items] == ["false", "false", "true"]
+    assert breadcrumb.text() == "ITTOP  /  Домашние задания"
+
+    window.select_section(-1)
+    window.select_section(99)
+    assert window.current_section_index() == 2
+
+    assert avatar.text() == "?"
+    window.set_profile_status("Не авторизован", "Войдите")
+    assert avatar.text() == "?"
+    window.set_profile_status("   ")
+    assert avatar.text() == "?"
+    window.set_profile_status("Иван Петров", "Группа П-11")
+    assert avatar.text() == "ИП"
+    assert not window._profile_subtitle.isHidden()
+    assert window._profile_subtitle.text() == "Группа П-11"
+    window.set_profile_status("Анна-Мария", "")
+    assert avatar.text() == "АМ"
+    assert window._profile_subtitle.isHidden()
+    window.set_profile_status("student", "Онлайн")
+    assert avatar.text() == "ST"
+
+    refreshes: list[str] = []
+    window.schedule_view().refresh_requested.connect(lambda: refreshes.append("schedule"))
+    window.progress_view().refresh_requested.connect(lambda: refreshes.append("progress"))
+    window.homework_view().refresh_requested.connect(lambda: refreshes.append("homework"))
+
+    for idx, expected in enumerate(("schedule", "progress", "homework")):
+        window.select_section(idx)
+        window._refresh_btn.click()
+        assert refreshes == [expected]
+        refreshes.clear()
+
+    window.close()
+
+
+def test_command_palette_filtering_navigation_execution_and_empty_noop(qapp: QApplication) -> None:
+    window = MainWindow()
+    login_triggers: list[bool] = []
+    window.login_requested.connect(lambda: login_triggers.append(True))
+
+    actions = [
+        ("Перейти: Расписание", "Alt+1", lambda: window.select_section(0)),
+        ("Перейти: Оценки", "Alt+2", lambda: window.select_section(1)),
+        ("Перейти: Домашние задания", "Alt+3", lambda: window.select_section(2)),
+        ("Войти / Разблокировать аккаунт", "", window.login_requested.emit),
+    ]
+
+    dlg = CommandPaletteDialog(actions, window)
+    assert dlg._list.count() == 4
+    assert dlg._list.currentRow() == 0
+
+    QTest.keyClick(dlg._search, Qt.Key.Key_Down)
+    assert dlg._list.currentRow() == 1
+    QTest.keyClick(dlg._search, Qt.Key.Key_Up)
+    assert dlg._list.currentRow() == 0
+    QTest.keyClick(dlg._search, Qt.Key.Key_Up)
+    assert dlg._list.currentRow() == 3
+    QTest.keyClick(dlg._search, Qt.Key.Key_Down)
+    assert dlg._list.currentRow() == 0
+
+    dlg._search.setText("alt+2")
+    assert dlg._list.count() == 1
+    assert "Оценки" in dlg._list.item(0).text()
+
+    dlg._search.setText("домашние")
+    assert dlg._list.count() == 1
+    assert dlg._list.currentRow() == 0
+    QTest.keyClick(dlg._search, Qt.Key.Key_Return)
+    assert dlg.result() == QDialog.DialogCode.Accepted
+    assert window.current_section_index() == 2
+    dlg.close()
+
+    dlg_login = CommandPaletteDialog(actions, window)
+    dlg_login._search.setText("войти")
+    assert dlg_login._list.count() == 1
+    QTest.keyClick(dlg_login._search, Qt.Key.Key_Enter)
+    assert dlg_login.result() == QDialog.DialogCode.Accepted
+    assert login_triggers == [True]
+    dlg_login.close()
+
+    dlg_empty = CommandPaletteDialog(actions, window)
+    dlg_empty._search.setText("нет_такой_команды")
+    assert dlg_empty._list.count() == 0
+    QTest.keyClick(dlg_empty._search, Qt.Key.Key_Down)
+    QTest.keyClick(dlg_empty._search, Qt.Key.Key_Up)
+    QTest.keyClick(dlg_empty._search, Qt.Key.Key_Return)
+    assert dlg_empty.result() != QDialog.DialogCode.Accepted
+    assert window.current_section_index() == 2
+    assert login_triggers == [True]
+
+    QTest.keyClick(dlg_empty._search, Qt.Key.Key_Escape)
+    assert dlg_empty.result() == QDialog.DialogCode.Rejected
+    dlg_empty.close()
+    window.close()
+
+
+def test_f5_shortcut_refreshes_only_active_view(qapp: QApplication) -> None:
+    window = MainWindow()
+    window.show()
+    qapp.processEvents()
+
+    refreshes: list[str] = []
+    window.schedule_view().refresh_requested.connect(lambda: refreshes.append("schedule"))
+    window.progress_view().refresh_requested.connect(lambda: refreshes.append("progress"))
+    window.homework_view().refresh_requested.connect(lambda: refreshes.append("homework"))
+
+    for idx, expected in enumerate(("schedule", "progress", "homework")):
+        window.select_section(idx)
+        QTest.keyClick(window, Qt.Key.Key_F5)
+        qapp.processEvents()
+        assert refreshes == [expected]
+        refreshes.clear()
+
+    window.close()
