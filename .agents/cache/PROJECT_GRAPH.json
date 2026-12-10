@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 59,
+    "files": 61,
     "edges": 14,
     "entry_points": 10
   },
@@ -500,14 +500,20 @@
     "src/services/homework_service.py": {
       "role": "python-module",
       "symbols": [
+        "class HomeworkResult",
+        "def _serialize_assignment_for_cache",
         "class HomeworkService"
       ],
       "depends_on": [],
       "external_deps": [
         "__future__",
         "api",
+        "dataclasses",
+        "datetime",
         "pathlib",
+        "pydantic",
         "services",
+        "storage",
         "typing"
       ],
       "is_entry": false,
@@ -516,14 +522,18 @@
     "src/services/progress_service.py": {
       "role": "python-module",
       "symbols": [
+        "class ProgressResult",
         "class ProgressService"
       ],
       "depends_on": [],
       "external_deps": [
         "__future__",
         "api",
+        "dataclasses",
+        "datetime",
         "pydantic",
-        "services"
+        "services",
+        "storage"
       ],
       "is_entry": false,
       "used_by": []
@@ -543,7 +553,8 @@
         "datetime",
         "enum",
         "pydantic",
-        "services"
+        "services",
+        "storage"
       ],
       "is_entry": false,
       "used_by": []
@@ -553,6 +564,27 @@
       "symbols": [],
       "depends_on": [],
       "external_deps": [],
+      "is_entry": false,
+      "used_by": []
+    },
+    "src/storage/cache.py": {
+      "role": "python-module",
+      "symbols": [
+        "def default_cache_db_path",
+        "class CachedSnapshot",
+        "class LocalCacheStore"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "__future__",
+        "dataclasses",
+        "datetime",
+        "json",
+        "os",
+        "pathlib",
+        "sqlite3",
+        "typing"
+      ],
       "is_entry": false,
       "used_by": []
     },
@@ -860,6 +892,33 @@
         "os",
         "pathlib",
         "pytest",
+        "storage",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
+    "tests/test_cache.py": {
+      "role": "python-module",
+      "symbols": [
+        "def test_local_cache_store_persists_across_restarts_and_prunes_expired",
+        "def test_local_cache_store_recovers_from_corrupt_json",
+        "def test_services_persist_to_sqlite_and_fallback_offline",
+        "def test_homework_cache_strips_attachment_raw_bytes",
+        "def test_controller_warm_loads_cached_views_on_startup"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "api",
+        "datetime",
+        "httpx",
+        "os",
+        "pathlib",
+        "pytest",
+        "services",
+        "sqlite3",
         "storage",
         "ui"
       ],

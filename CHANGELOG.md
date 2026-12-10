@@ -16,6 +16,10 @@
   - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
 
 ### Added
+- Локальный SQLite оффлайн-кэш (`src/storage/cache.py` — `LocalCacheStore` в `%LOCALAPPDATA%\JournalDesktop\journal.db`):
+  - Версионирование схемы (`PRAGMA user_version = 1`), режим `WAL`, политика TTL (`14` / `30` дней), автоочистка `prune_expired()` и самовосстановление при повреждённом JSON без хранения паролей, токенов и бинарных `raw_bytes`.
+  - Интеграция в `ScheduleService`, `ProgressService` (`ProgressResult`, `get_visits_with_source`), `HomeworkService` (`HomeworkResult`, `fetch_assignments_with_source`) и `AppController` (мгновенная загрузка из кэша при старте и оффлайн-фолбэк с бейджем `Кэш` и временем обновления).
+  - Набор тестов в `tests/test_cache.py`.
 - Сборка автономного Windows-приложения `dist/JournalDesktop.exe` на базе PyInstaller:
   - Скрипт `scripts/build_exe.py` (режимы `--onefile` по умолчанию и `--onedir`, генерация иконки `J`, исключение неиспользуемых модулей PySide6, hidden import `keyring.backends.Windows`).
   - Поддержка Windows `AppUserModelID` и флага `--smoke-check` в `src/main.py`, optional-зависимость `build` (`pyinstaller>=6.10.0`) в `pyproject.toml`, инструкция сборки в `docs/DEVELOPMENT.md`.
