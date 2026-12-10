@@ -15,9 +15,10 @@ from api.client import JournalApiClient
 from api.exceptions import AuthenticationError, JournalApiError
 from api.schemas import DiaryAssignment, DiaryAttachment, ScheduleLesson, UserInfo, VisitRecord
 from services.auth_service import AuthService
-from services.homework_service import HomeworkService
-from services.progress_service import ProgressService
+from services.homework_service import HomeworkResult, HomeworkService
+from services.progress_service import ProgressResult, ProgressService
 from services.schedule_service import DataSource, ScheduleResult, ScheduleService
+from storage.cache import LocalCacheStore, default_cache_db_path
 from storage.secrets import VaultDecryptionError, VaultError, VaultFormatError
 from storage.vault import EncryptedCredentialsVault
 from ui.homework_view import HomeworkEntry
@@ -182,6 +183,7 @@ class AppController(QObject):
         *,
         vault: EncryptedCredentialsVault | None = None,
         client: JournalApiClient | None = None,
+        cache: LocalCacheStore | None = None,
         auth_service: AuthService | None = None,
         schedule_service: ScheduleService | None = None,
         progress_service: ProgressService | None = None,
@@ -192,15 +194,17 @@ class AppController(QObject):
         self._window = window
         self._vault = vault or EncryptedCredentialsVault(default_vault_path())
         self._client = client or JournalApiClient()
+        self._cache = cache or LocalCacheStore(default_cache_db_path())
+        self._cache.prune_expired()
         self._auth_service = auth_service or AuthService(self._client, on_reauth=self._reauth_from_vault)
         self._schedule_service = schedule_service or ScheduleService(
-            self._client, auth_service=self._auth_service
+            self._client, auth_service=self._auth_service, cache=self._cache
         )
         self._progress_service = progress_service or ProgressService(
-            self._client, auth_service=self._auth_service
+            self._client, auth_service=self._auth_service, cache=self._cache
         )
         self._homework_service = homework_service or HomeworkService(
-            self._client, auth_service=self._auth_service
+            self._client, auth_service=self._auth_service, cache=self._cache
         )
         self._thread_pool = thread_pool or QThreadPool.globalInstance()
         self._active_workers: set[AsyncWorker] = set()
@@ -210,6 +214,7 @@ class AppController(QObject):
 
         self._window.login_requested.connect(self.open_login_dialog)
         self._connect_view_signals()
+        self.load_cached_views()
 
     @property
     def is_demo_mode(self) -> bool:
@@ -342,6 +347,50 @@ class AppController(QObject):
             dialog.accept()
         self.refresh_all()
 
+    def load_cached_views(self) -> None:
+        """Populate views immediately from local SQLite cache when snapshots exist."""
+        if self._demo_mode:
+            return
+        loaded_any = False
+
+        cached_schedule = self._schedule_service.get_cached_schedule(self._selected_schedule_date())
+        if cached_schedule is not None:
+            entries = [_lesson_to_entry(lesson) for lesson in cached_schedule.lessons]
+            updated_at = cached_schedule.fetched_at.astimezone().strftime("%H:%M")
+            self._window.schedule_view().set_schedule(
+                entries, source="cache", updated_at=updated_at
+            )
+            loaded_any = True
+
+        cached_progress = self._progress_service.get_cached_visits()
+        if cached_progress is not None:
+            entries = [_visit_to_entry(r) for r in cached_progress.records]
+            updated_at = cached_progress.fetched_at.astimezone().strftime("%H:%M")
+            self._call_if_present(
+                self._window.progress_view(),
+                "set_entries",
+                entries,
+                source="cache",
+                updated_at=updated_at,
+            )
+            loaded_any = True
+
+        cached_hw = self._homework_service.get_cached_assignments()
+        if cached_hw is not None:
+            entries = [_assignment_to_entry(a) for a in cached_hw.assignments]
+            updated_at = cached_hw.fetched_at.astimezone().strftime("%H:%M")
+            self._call_if_present(
+                self._window.homework_view(),
+                "set_entries",
+                entries,
+                source="cache",
+                updated_at=updated_at,
+            )
+            loaded_any = True
+
+        if loaded_any:
+            self._set_status("Показаны сохранённые данные из локального кэша", 4000)
+
     def refresh_all(self) -> None:
         self.refresh_schedule()
         self.refresh_progress()
@@ -353,11 +402,17 @@ class AppController(QObject):
             return
 
         view = self._window.schedule_view()
+        target_date = date_str or self._selected_schedule_date()
         if not self._auth_service.is_authenticated:
+            cached = self._schedule_service.get_cached_schedule(target_date)
+            if cached is not None:
+                entries = [_lesson_to_entry(lesson) for lesson in cached.lessons]
+                updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
+                view.set_schedule(entries, source="cache", updated_at=updated_at)
+                return
             view.set_error("Требуется авторизация для загрузки расписания.")
             return
 
-        target_date = date_str or self._selected_schedule_date()
         view.set_loading("Загрузка расписания...")
 
         async def task() -> ScheduleResult:
@@ -369,6 +424,8 @@ class AppController(QObject):
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
             view.set_schedule(entries, source=source, updated_at=updated_at)
+            if source == "cache":
+                self._set_status(f"Расписание загружено из кэша ({updated_at})", 4000)
 
         def on_error(message: str) -> None:
             view.set_error(message)
@@ -383,18 +440,30 @@ class AppController(QObject):
 
         view = self._window.progress_view()
         if not self._auth_service.is_authenticated:
+            cached = self._progress_service.get_cached_visits()
+            if cached is not None:
+                entries = [_visit_to_entry(r) for r in cached.records]
+                updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
+                self._call_if_present(
+                    view, "set_entries", entries, source="cache", updated_at=updated_at
+                )
+                return
             self._call_if_present(view, "set_error", "Требуется авторизация для загрузки оценок.")
             return
 
         self._call_if_present(view, "set_loading", "Загрузка оценок и посещаемости...")
 
-        async def task() -> list[VisitRecord]:
-            return await self._progress_service.get_visits()
+        async def task() -> ProgressResult:
+            return await self._progress_service.get_visits_with_source()
 
-        def on_success(records: object) -> None:
-            assert isinstance(records, list)
-            entries = [_visit_to_entry(r) for r in records]
-            self._call_if_present(view, "set_entries", entries, source="online")
+        def on_success(result: object) -> None:
+            assert isinstance(result, ProgressResult)
+            entries = [_visit_to_entry(r) for r in result.records]
+            source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
+            updated_at = result.fetched_at.astimezone().strftime("%H:%M")
+            self._call_if_present(view, "set_entries", entries, source=source, updated_at=updated_at)
+            if source == "cache":
+                self._set_status(f"Оценки загружены из кэша ({updated_at})", 4000)
 
         def on_error(message: str) -> None:
             self._call_if_present(view, "set_error", message)
@@ -409,6 +478,14 @@ class AppController(QObject):
 
         view = self._window.homework_view()
         if not self._auth_service.is_authenticated:
+            cached = self._homework_service.get_cached_assignments()
+            if cached is not None:
+                entries = [_assignment_to_entry(a) for a in cached.assignments]
+                updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
+                self._call_if_present(
+                    view, "set_entries", entries, source="cache", updated_at=updated_at
+                )
+                return
             self._call_if_present(
                 view, "set_error", "Требуется авторизация для загрузки домашних заданий."
             )
@@ -417,14 +494,21 @@ class AppController(QObject):
         self._call_if_present(view, "set_loading", "Загрузка списка домашних заданий...")
         self._set_status("Загрузка списка домашних заданий...")
 
-        async def task() -> list[DiaryAssignment]:
-            return await self._homework_service.fetch_assignments(include_attachments=False)
+        async def task() -> HomeworkResult:
+            return await self._homework_service.fetch_assignments_with_source(
+                include_attachments=False
+            )
 
-        def on_success(assignments: object) -> None:
-            assert isinstance(assignments, list)
-            entries = [_assignment_to_entry(a) for a in assignments]
-            self._call_if_present(view, "set_entries", entries, source="online")
-            self._set_status(f"Домашние задания: загружено {len(entries)}", 4000)
+        def on_success(result: object) -> None:
+            assert isinstance(result, HomeworkResult)
+            entries = [_assignment_to_entry(a) for a in result.assignments]
+            source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
+            updated_at = result.fetched_at.astimezone().strftime("%H:%M")
+            self._call_if_present(view, "set_entries", entries, source=source, updated_at=updated_at)
+            if source == "cache":
+                self._set_status(f"Домашние задания: из кэша ({len(entries)}, {updated_at})", 4000)
+            else:
+                self._set_status(f"Домашние задания: загружено {len(entries)}", 4000)
 
         def on_error(message: str) -> None:
             self._call_if_present(view, "set_error", message)
