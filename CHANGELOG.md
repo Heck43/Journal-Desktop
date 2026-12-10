@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### Changed
+- Полностью переписан интерфейс PySide6 с нуля в единой тёмной архитектуре **Linear Precision Dark** (`src/ui/theme.py`, `main_window.py`, `schedule_view.py`, `progress_view.py`, `homework_view.py`, `login_dialog.py`):
+  - Новая оболочка `MainWindow`: узкий навигационный rail (`#navRail`) с кнопками разделов и хоткеями `G S / G P / G H`, док аккаунта с монограммой (`#avatarBadge`), единая верхняя полоса с хлебными крошками (`#topBar`), командная палитра `Ctrl+K` (`CommandPaletteDialog`) и горячие клавиши `Alt+1–3`, `F5`.
+  - 2-колоночный экран расписания (`src/ui/schedule_view.py`): 7-дневная полоса недели (`#weekToolbar`), плоский таймлайн пар с разделителями (`#timelineSurface`) и правая панель сводки дня (`#daySummaryPanel`).
+  - Экран успеваемости (`src/ui/progress_view.py`): 3 метрики (`#metricTile`), панель шкал прогресса по предметам с авто-масштабированием 5/12 (`#subjectMasteryPanel`) и таблица журнала без сетки.
+  - Трекер домашних заданий (`src/ui/homework_view.py`): сегментированные пилюли фильтров (`#filterPill`), лента задач, инспектор (`#hwInspectorCard`, `#hwStatusBadge`, `#hwFeedbackCard`) и composer-панель с визуальной шкалой уникальности (`#uniquenessBar`).
+  - Стековый тёмный диалог входа/разблокировки (`src/ui/login_dialog.py`, `#loginCard`).
+  - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
+
 ### Added
 - Полноценный интерактивный прототип PySide6 GUI:
   - Навигация по датам (`<`, `QDateEdit`, `Сегодня`, `>`) в `src/ui/schedule_view.py`.
