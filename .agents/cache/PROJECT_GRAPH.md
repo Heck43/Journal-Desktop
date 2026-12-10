@@ -186,7 +186,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
-- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `class HomeworkView`
+- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _status_bucket`, `def _repolish`, `class HomeworkView`
 - **External:** `PySide6`, `__future__`, `collections`, `core`, `dataclasses`, `typing`
 
 ### `src/ui/login_dialog.py` (python-module)
@@ -194,16 +194,16 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `typing`
 
 ### `src/ui/main_window.py` (python-module)
-- **Symbols:** `class MainWindow`
-- **External:** `PySide6`, `__future__`, `typing`, `ui`
+- **Symbols:** `def _repolish`, `def _initials_from_title`, `class CommandPaletteDialog`, `class MainWindow`
+- **External:** `PySide6`, `__future__`, `collections`, `typing`, `ui`
 
 ### `src/ui/progress_view.py` (python-module)
-- **Symbols:** `class ProgressEntry`, `def _parse_grades`, `def _is_absent`, `class ProgressView`
+- **Symbols:** `class ProgressEntry`, `def _parse_grades`, `def _is_absent`, `def _repolish`, `class _ElidedLabel`, `class ProgressView`
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `math`, `re`, `typing`
 
 ### `src/ui/schedule_view.py` (python-module)
-- **Symbols:** `class ScheduleEntry`, `class ScheduleView`
-- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `typing`
+- **Symbols:** `class ScheduleEntry`, `def _repolish`, `def _format_time_span`, `class ScheduleView`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `re`, `typing`
 
 ### `src/ui/theme.py` (python-module)
 - **Symbols:** `class ThemeTokens`, `def build_stylesheet`, `def apply_theme`
@@ -230,11 +230,11 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `pytest`
 
 ### `tests/test_homework_view.py` (python-module)
-- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_uniqueness_check`, `def test_homework_submit_and_overwrite_confirmation`
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_uniqueness_check`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_progress_view.py` (python-module)
-- **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_live_search_and_filter`, `def test_schedule_view_date_navigation`
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_live_search_and_filter`, `def test_schedule_view_date_navigation`, `def test_schedule_view_week_toolbar_strip_and_week_crossing`, `def test_schedule_view_two_column_timeline_and_day_summary`, `def test_progress_view_subject_mastery_panel_ranking_and_scaling`, `def test_progress_view_subject_mastery_panel_hides_without_grades_or_on_empty_error`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_secrets.py` (python-module)
@@ -246,7 +246,7 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `logging`, `pydantic`, `pytest`, `services`
 
 ### `tests/test_ui_smoke.py` (python-module)
-- **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`
+- **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`, `def test_linear_dark_theme_tokens_and_stylesheet`, `def test_main_window_rail_top_bar_avatar_and_refresh`, `def test_command_palette_filtering_navigation_execution_and_empty_noop`, `def test_f5_shortcut_refreshes_only_active_view`
 - **External:** `PySide6`, `__future__`, `asyncio`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_uniqueness.py` (python-module)

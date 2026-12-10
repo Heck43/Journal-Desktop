@@ -1,7 +1,8 @@
-"""Schedule timeline view with explicit loading, empty, error, and data states."""
+"""Schedule timeline view with week strip, daily summary, and explicit state panels."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -29,6 +30,8 @@ _SOURCE_LABELS: dict[SourceStatus, str] = {
     "cache": "Кэш",
     "offline": "Оффлайн",
 }
+_WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+_TIME_RE = re.compile(r"\b\d{1,2}:\d{2}\b")
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,8 +45,26 @@ class ScheduleEntry:
     topic: str = ""
 
 
+def _repolish(widget: QWidget) -> None:
+    style = widget.style()
+    if style is not None:
+        style.unpolish(widget)
+        style.polish(widget)
+
+
+def _format_time_span(entries: Sequence[ScheduleEntry]) -> str:
+    times: list[str] = []
+    for entry in entries:
+        times.extend(_TIME_RE.findall(entry.time))
+    if len(times) >= 2:
+        return f"{times[0]} – {times[-1]}"
+    if len(times) == 1:
+        return times[0]
+    return "—"
+
+
 class ScheduleView(QWidget):
-    """Utilitarian lesson timeline with date navigation and explicit state panels."""
+    """Linear-inspired lesson timeline with week strip, day summary, and state panels."""
 
     refresh_requested = Signal()
     date_changed = Signal(str)
@@ -53,9 +74,7 @@ class ScheduleView(QWidget):
         self._state: ViewState = "empty"
         self._source_status: SourceStatus | None = None
         self._entries: list[ScheduleEntry] = []
-
-        self._title_label = QLabel("Расписание")
-        self._title_label.setObjectName("pageTitle")
+        self._week_dates: list[QDate] = []
 
         self._source_badge = QLabel()
         self._source_badge.setObjectName("sourceBadge")
@@ -67,49 +86,66 @@ class ScheduleView(QWidget):
 
         self._prev_day_btn = QPushButton("‹")
         self._prev_day_btn.setToolTip("Предыдущий день")
-        self._prev_day_btn.setFixedWidth(34)
+        self._prev_day_btn.setFixedWidth(30)
         self._prev_day_btn.clicked.connect(lambda: self._shift_days(-1))
+
+        self._week_buttons: list[QPushButton] = []
+        for idx in range(7):
+            btn = QPushButton()
+            btn.setObjectName("weekDayBtn")
+            btn.setProperty("active", "false")
+            btn.setProperty("today", "false")
+            btn.clicked.connect(lambda _checked=False, i=idx: self._select_week_day(i))
+            self._week_buttons.append(btn)
+
+        self._next_day_btn = QPushButton("›")
+        self._next_day_btn.setToolTip("Следующий день")
+        self._next_day_btn.setFixedWidth(30)
+        self._next_day_btn.clicked.connect(lambda: self._shift_days(1))
+
+        self._today_btn = QPushButton("Сегодня")
+        self._today_btn.clicked.connect(lambda: self._date_edit.setDate(QDate.currentDate()))
 
         self._date_edit = QDateEdit(QDate.currentDate())
         self._date_edit.setDisplayFormat("yyyy-MM-dd")
         self._date_edit.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)
         self._date_edit.setCalendarPopup(False)
         self._date_edit.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._date_edit.setFixedWidth(120)
+        self._date_edit.setFixedWidth(112)
         self._date_edit.dateChanged.connect(self._on_date_changed)
-
-        self._today_btn = QPushButton("Сегодня")
-        self._today_btn.clicked.connect(lambda: self._date_edit.setDate(QDate.currentDate()))
-
-        self._next_day_btn = QPushButton("›")
-        self._next_day_btn.setToolTip("Следующий день")
-        self._next_day_btn.setFixedWidth(34)
-        self._next_day_btn.clicked.connect(lambda: self._shift_days(1))
 
         self._refresh_btn = QPushButton("Обновить")
         self._refresh_btn.clicked.connect(self.refresh_requested.emit)
 
-        header = QHBoxLayout()
-        header.setContentsMargins(0, 0, 0, 0)
-        header.setSpacing(10)
-        header.addWidget(self._title_label)
-        header.addWidget(self._source_badge)
-        header.addWidget(self._updated_label)
-        header.addStretch(1)
-        header.addWidget(self._prev_day_btn)
-        header.addWidget(self._date_edit)
-        header.addWidget(self._today_btn)
-        header.addWidget(self._next_day_btn)
-        header.addWidget(self._refresh_btn)
+        controls_row = QHBoxLayout()
+        controls_row.setContentsMargins(0, 0, 0, 0)
+        controls_row.setSpacing(8)
+        controls_row.addWidget(self._source_badge)
+        controls_row.addWidget(self._updated_label)
+        controls_row.addStretch(1)
+        controls_row.addWidget(self._today_btn)
+        controls_row.addWidget(self._date_edit)
+        controls_row.addWidget(self._refresh_btn)
 
-        self._stack = QStackedWidget()
+        self._week_toolbar = QFrame()
+        self._week_toolbar.setObjectName("weekToolbar")
+        toolbar_layout = QHBoxLayout(self._week_toolbar)
+        toolbar_layout.setContentsMargins(8, 6, 8, 6)
+        toolbar_layout.setSpacing(6)
+        toolbar_layout.addWidget(self._prev_day_btn)
+        for btn in self._week_buttons:
+            toolbar_layout.addWidget(btn, 1)
+        toolbar_layout.addWidget(self._next_day_btn)
+
+        self._content_stack = QStackedWidget()
+        self._stack = self._content_stack
 
         self._loading_label = QLabel("Загрузка расписания...")
         self._loading_label.setObjectName("mutedText")
         self._loading_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._loading_bar = QProgressBar()
         self._loading_bar.setRange(0, 0)
-        self._loading_bar.setFixedWidth(240)
+        self._loading_bar.setFixedWidth(220)
         self._loading_bar.setTextVisible(False)
         self._loading_page = self._wrap_loading_panel(self._loading_label, self._loading_bar)
 
@@ -126,28 +162,56 @@ class ScheduleView(QWidget):
         self._retry_btn.clicked.connect(self.refresh_requested.emit)
         self._error_page = self._build_error_panel()
 
-        self._timeline_container = QWidget()
-        self._timeline_layout = QVBoxLayout(self._timeline_container)
-        self._timeline_layout.setContentsMargins(0, 4, 4, 4)
-        self._timeline_layout.setSpacing(10)
-        self._timeline_layout.addStretch(1)
+        self._timeline_surface = QFrame()
+        self._timeline_surface.setObjectName("timelineSurface")
+        self._timeline_layout = QVBoxLayout(self._timeline_surface)
+        self._timeline_layout.setContentsMargins(0, 0, 0, 0)
+        self._timeline_layout.setSpacing(0)
+
+        scroll_host = QWidget()
+        scroll_host_layout = QVBoxLayout(scroll_host)
+        scroll_host_layout.setContentsMargins(0, 0, 4, 0)
+        scroll_host_layout.setSpacing(0)
+        scroll_host_layout.addWidget(self._timeline_surface)
+        scroll_host_layout.addStretch(1)
 
         self._scroll_area = QScrollArea()
         self._scroll_area.setWidgetResizable(True)
         self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
-        self._scroll_area.setWidget(self._timeline_container)
+        self._scroll_area.setWidget(scroll_host)
 
-        self._stack.addWidget(self._loading_page)
-        self._stack.addWidget(self._empty_page)
-        self._stack.addWidget(self._error_page)
-        self._stack.addWidget(self._scroll_area)
+        self._summary_date_value = QLabel()
+        self._summary_date_value.setObjectName("sectionTitle")
+        self._summary_count_value = QLabel("0")
+        self._summary_count_value.setObjectName("statValue")
+        self._summary_span_value = QLabel("—")
+        self._summary_span_value.setObjectName("lessonTime")
+        self._summary_rooms_value = QLabel("—")
+        self._summary_rooms_value.setObjectName("mutedText")
+        self._summary_rooms_value.setWordWrap(True)
+
+        self._day_summary_panel = self._build_day_summary_panel()
+
+        self._data_page = QWidget()
+        data_layout = QHBoxLayout(self._data_page)
+        data_layout.setContentsMargins(0, 0, 0, 0)
+        data_layout.setSpacing(14)
+        data_layout.addWidget(self._scroll_area, 1)
+        data_layout.addWidget(self._day_summary_panel)
+
+        self._content_stack.addWidget(self._loading_page)
+        self._content_stack.addWidget(self._empty_page)
+        self._content_stack.addWidget(self._error_page)
+        self._content_stack.addWidget(self._data_page)
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(14)
-        layout.addLayout(header)
-        layout.addWidget(self._stack, 1)
+        layout.setContentsMargins(20, 16, 20, 16)
+        layout.setSpacing(10)
+        layout.addLayout(controls_row)
+        layout.addWidget(self._week_toolbar)
+        layout.addWidget(self._content_stack, 1)
 
+        self._sync_week_strip(self._date_edit.date())
         self.set_empty()
 
     def selected_date(self) -> str:
@@ -162,8 +226,27 @@ class ScheduleView(QWidget):
     def _shift_days(self, delta: int) -> None:
         self._date_edit.setDate(self._date_edit.date().addDays(delta))
 
+    def _select_week_day(self, index: int) -> None:
+        if 0 <= index < len(self._week_dates):
+            self._date_edit.setDate(self._week_dates[index])
+
     def _on_date_changed(self, value: QDate) -> None:
+        self._sync_week_strip(value)
+        self._update_day_summary(self._entries)
         self.date_changed.emit(value.toString("yyyy-MM-dd"))
+
+    def _sync_week_strip(self, selected: QDate) -> None:
+        monday = selected.addDays(-(selected.dayOfWeek() - 1))
+        today = QDate.currentDate()
+        self._week_dates = [monday.addDays(offset) for offset in range(7)]
+
+        for idx, day in enumerate(self._week_dates):
+            btn = self._week_buttons[idx]
+            btn.setText(f"{_WEEKDAYS[idx]} {day.day():02d}")
+            btn.setToolTip(day.toString("yyyy-MM-dd"))
+            btn.setProperty("active", "true" if day == selected else "false")
+            btn.setProperty("today", "true" if day == today else "false")
+            _repolish(btn)
 
     def state(self) -> ViewState:
         return self._state
@@ -181,7 +264,7 @@ class ScheduleView(QWidget):
         self._state = "loading"
         self._loading_label.setText(message)
         self._refresh_btn.setEnabled(False)
-        self._stack.setCurrentWidget(self._loading_page)
+        self._content_stack.setCurrentWidget(self._loading_page)
 
     def set_empty(
         self,
@@ -193,10 +276,11 @@ class ScheduleView(QWidget):
         self._state = "empty"
         self._entries = []
         self._clear_timeline()
+        self._update_day_summary([])
         self._empty_label.setText(message)
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
-        self._stack.setCurrentWidget(self._empty_page)
+        self._content_stack.setCurrentWidget(self._empty_page)
 
     def set_error(
         self,
@@ -209,7 +293,7 @@ class ScheduleView(QWidget):
         self._error_label.setText(message)
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
-        self._stack.setCurrentWidget(self._error_page)
+        self._content_stack.setCurrentWidget(self._error_page)
 
     def set_schedule(
         self,
@@ -229,11 +313,13 @@ class ScheduleView(QWidget):
         self._entries = list(entries)
         self._clear_timeline()
 
-        for idx, entry in enumerate(entries, start=1):
-            card = self._build_lesson_card(idx, entry)
-            self._timeline_layout.insertWidget(self._timeline_layout.count() - 1, card)
+        last_idx = len(self._entries)
+        for idx, entry in enumerate(self._entries, start=1):
+            row = self._build_lesson_row(idx, entry, is_last=(idx == last_idx))
+            self._timeline_layout.addWidget(row)
 
-        self._stack.setCurrentWidget(self._scroll_area)
+        self._update_day_summary(self._entries)
+        self._content_stack.setCurrentWidget(self._data_page)
 
     def set_source_status(
         self,
@@ -249,8 +335,7 @@ class ScheduleView(QWidget):
         badge_state = "demo" if updated_at == "[DEMO]" else source
         self._source_badge.setText(_SOURCE_LABELS[source])
         self._source_badge.setProperty("sourceState", badge_state)
-        self._source_badge.style().unpolish(self._source_badge)
-        self._source_badge.style().polish(self._source_badge)
+        _repolish(self._source_badge)
         self._source_badge.show()
 
         if updated_at:
@@ -260,61 +345,108 @@ class ScheduleView(QWidget):
             self._updated_label.hide()
 
     def _clear_timeline(self) -> None:
-        while self._timeline_layout.count() > 1:
+        while self._timeline_layout.count() > 0:
             item = self._timeline_layout.takeAt(0)
             widget = item.widget()
             if widget is not None:
                 widget.deleteLater()
 
-    def _build_lesson_card(self, index: int, entry: ScheduleEntry) -> QFrame:
-        card = QFrame()
-        card.setObjectName("lessonRow")
+    def _update_day_summary(self, entries: Sequence[ScheduleEntry]) -> None:
+        current = self._date_edit.date()
+        weekday = _WEEKDAYS[current.dayOfWeek() - 1]
+        self._summary_date_value.setText(f"{weekday}, {current.toString('dd.MM.yyyy')}")
+        self._summary_count_value.setText(str(len(entries)))
+        self._summary_span_value.setText(_format_time_span(entries))
 
-        row_layout = QHBoxLayout(card)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.setSpacing(16)
+        rooms: list[str] = []
+        seen: set[str] = set()
+        for entry in entries:
+            room = entry.room.strip()
+            if room and room not in seen:
+                seen.add(room)
+                rooms.append(room)
+        self._summary_rooms_value.setText(", ".join(rooms) if rooms else "—")
 
-        time_col = QVBoxLayout()
-        time_col.setSpacing(2)
+    def _build_lesson_row(self, index: int, entry: ScheduleEntry, *, is_last: bool) -> QFrame:
+        row = QFrame()
+        row.setObjectName("lessonRow")
+        row.setProperty("last", "true" if is_last else "false")
+
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(14, 12, 14, 12)
+        row_layout.setSpacing(14)
+
+        pair_label = QLabel(f"{index:02d}")
+        pair_label.setObjectName("pairIndex")
+        pair_label.setFixedWidth(34)
+        pair_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         time_label = QLabel(entry.time)
         time_label.setObjectName("lessonTime")
-        time_label.setFixedWidth(120)
-        pair_label = QLabel(f"{index} пара")
-        pair_label.setObjectName("mutedText")
-        time_col.addWidget(time_label)
-        time_col.addWidget(pair_label)
-        time_col.addStretch(1)
+        time_label.setFixedWidth(104)
+        time_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
 
         info_col = QVBoxLayout()
-        info_col.setSpacing(4)
+        info_col.setContentsMargins(0, 0, 0, 0)
+        info_col.setSpacing(3)
+
         subject_label = QLabel(entry.subject)
-        subject_label.setObjectName("sectionTitle")
+        subject_label.setObjectName("lessonSubject")
         subject_label.setWordWrap(True)
         info_col.addWidget(subject_label)
+
         if entry.topic:
             topic_label = QLabel(entry.topic)
-            topic_label.setObjectName("mutedText")
+            topic_label.setObjectName("lessonMeta")
             topic_label.setWordWrap(True)
             info_col.addWidget(topic_label)
 
-        meta_col = QVBoxLayout()
-        meta_col.setSpacing(6)
-        meta_col.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        if entry.room:
-            room_badge = QLabel(f"Ауд. {entry.room}")
-            room_badge.setObjectName("pillBadge")
-            room_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            meta_col.addWidget(room_badge, 0, Qt.AlignmentFlag.AlignRight)
         if entry.teacher:
             teacher_label = QLabel(entry.teacher)
             teacher_label.setObjectName("mutedText")
-            teacher_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-            meta_col.addWidget(teacher_label)
+            info_col.addWidget(teacher_label)
 
-        row_layout.addLayout(time_col)
+        row_layout.addWidget(pair_label, 0, Qt.AlignmentFlag.AlignTop)
+        row_layout.addWidget(time_label, 0, Qt.AlignmentFlag.AlignTop)
         row_layout.addLayout(info_col, 1)
-        row_layout.addLayout(meta_col)
-        return card
+
+        room = entry.room.strip()
+        if room:
+            room_badge = QLabel(f"Ауд. {room}")
+            room_badge.setObjectName("pillBadge")
+            room_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            row_layout.addWidget(room_badge, 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+
+        return row
+
+    def _build_day_summary_panel(self) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName("daySummaryPanel")
+        panel.setFixedWidth(220)
+
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(14, 14, 14, 14)
+        layout.setSpacing(12)
+
+        layout.addWidget(self._summary_date_value)
+
+        count_caption = QLabel("Пар на день")
+        count_caption.setObjectName("statLabel")
+        layout.addWidget(count_caption)
+        layout.addWidget(self._summary_count_value)
+
+        span_caption = QLabel("Окно")
+        span_caption.setObjectName("statLabel")
+        layout.addWidget(span_caption)
+        layout.addWidget(self._summary_span_value)
+
+        rooms_caption = QLabel("Аудитории")
+        rooms_caption.setObjectName("statLabel")
+        layout.addWidget(rooms_caption)
+        layout.addWidget(self._summary_rooms_value)
+
+        layout.addStretch(1)
+        return panel
 
     def _wrap_loading_panel(self, label: QLabel, bar: QProgressBar) -> QFrame:
         panel = QFrame()

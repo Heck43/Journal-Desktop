@@ -1,13 +1,13 @@
-"""Unlock/login dialog for vault.enc master password or TOP Journal credentials."""
+"""Unlock/login modal dialog with stacked dark layout for vault.enc or TOP Journal."""
 
 from __future__ import annotations
 
 from typing import Literal
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QDialog,
-    QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -21,7 +21,7 @@ AuthMode = Literal["unlock", "login"]
 
 
 class LoginDialog(QDialog):
-    """Modal dialog for unlocking vault.enc or signing in with credentials."""
+    """Stacked modal dialog for unlocking vault.enc or signing in with credentials."""
 
     unlock_requested = Signal(str)
     login_requested = Signal(str, str)
@@ -37,7 +37,10 @@ class LoginDialog(QDialog):
         self._loading = False
 
         self.setModal(True)
-        self.setMinimumWidth(380)
+
+        card = QFrame(self)
+        card.setObjectName("loginCard")
+        card.setMinimumWidth(420)
 
         self._title_label = QLabel()
         self._title_label.setObjectName("pageTitle")
@@ -46,37 +49,54 @@ class LoginDialog(QDialog):
         self._subtitle_label.setObjectName("mutedText")
         self._subtitle_label.setWordWrap(True)
 
+        header = QVBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(4)
+        header.addWidget(self._title_label)
+        header.addWidget(self._subtitle_label)
+
+        self._username_group = QWidget()
+        username_layout = QVBoxLayout(self._username_group)
+        username_layout.setContentsMargins(0, 0, 0, 0)
+        username_layout.setSpacing(6)
         self._username_label = QLabel("Логин")
+        self._username_label.setObjectName("mutedText")
         self._username_input = QLineEdit()
         self._username_input.setPlaceholderText("student@example.com")
+        username_layout.addWidget(self._username_label)
+        username_layout.addWidget(self._username_input)
 
+        password_layout = QVBoxLayout()
+        password_layout.setContentsMargins(0, 0, 0, 0)
+        password_layout.setSpacing(6)
         self._password_label = QLabel("Мастер-пароль")
+        self._password_label.setObjectName("mutedText")
         self._password_input = QLineEdit()
         self._password_input.setEchoMode(QLineEdit.EchoMode.Password)
-
-        form = QFormLayout()
-        form.setContentsMargins(0, 8, 0, 4)
-        form.setSpacing(8)
-        form.addRow(self._username_label, self._username_input)
-        form.addRow(self._password_label, self._password_input)
-
-        self._error_label = QLabel()
-        self._error_label.setObjectName("errorLabel")
-        self._error_label.setWordWrap(True)
-        self._error_label.hide()
-
-        self._status_label = QLabel()
-        self._status_label.setObjectName("mutedText")
-        self._status_label.hide()
+        password_layout.addWidget(self._password_label)
+        password_layout.addWidget(self._password_input)
 
         self._progress_bar = QProgressBar()
         self._progress_bar.setRange(0, 0)
         self._progress_bar.setTextVisible(False)
         self._progress_bar.hide()
 
+        self._status_label = QLabel()
+        self._status_label.setObjectName("mutedText")
+        self._status_label.hide()
+
+        self._error_label = QLabel()
+        self._error_label.setObjectName("errorLabel")
+        self._error_label.setWordWrap(True)
+        self._error_label.hide()
+
         self._mode_toggle_btn = QPushButton()
         self._mode_toggle_btn.setObjectName("linkButton")
+        self._mode_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._mode_toggle_btn.clicked.connect(self._toggle_mode)
+
+        self._demo_btn = QPushButton("Демо-режим")
+        self._demo_btn.clicked.connect(self._on_demo_clicked)
 
         self._cancel_btn = QPushButton("Отмена")
         self._cancel_btn.clicked.connect(self.reject)
@@ -86,26 +106,29 @@ class LoginDialog(QDialog):
         self._submit_btn.setDefault(True)
         self._submit_btn.clicked.connect(self._on_submit)
 
-        self._demo_btn = QPushButton("Демо-режим (без входа)")
-        self._demo_btn.clicked.connect(self._on_demo_clicked)
+        footer = QHBoxLayout()
+        footer.setContentsMargins(0, 4, 0, 0)
+        footer.setSpacing(8)
+        footer.addWidget(self._demo_btn)
+        footer.addStretch(1)
+        footer.addWidget(self._cancel_btn)
+        footer.addWidget(self._submit_btn)
 
-        actions = QHBoxLayout()
-        actions.addWidget(self._mode_toggle_btn)
-        actions.addStretch(1)
-        actions.addWidget(self._cancel_btn)
-        actions.addWidget(self._submit_btn)
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(24, 24, 24, 20)
+        card_layout.setSpacing(14)
+        card_layout.addLayout(header)
+        card_layout.addWidget(self._username_group)
+        card_layout.addLayout(password_layout)
+        card_layout.addWidget(self._progress_bar)
+        card_layout.addWidget(self._status_label)
+        card_layout.addWidget(self._error_label)
+        card_layout.addWidget(self._mode_toggle_btn, 0, Qt.AlignmentFlag.AlignLeft)
+        card_layout.addLayout(footer)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 18, 20, 18)
-        layout.setSpacing(10)
-        layout.addWidget(self._title_label)
-        layout.addWidget(self._subtitle_label)
-        layout.addLayout(form)
-        layout.addWidget(self._error_label)
-        layout.addWidget(self._status_label)
-        layout.addWidget(self._progress_bar)
-        layout.addLayout(actions)
-        layout.addWidget(self._demo_btn)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 16, 16, 16)
+        outer.addWidget(card)
 
         self._username_input.returnPressed.connect(self._on_submit)
         self._password_input.returnPressed.connect(self._on_submit)
@@ -120,6 +143,7 @@ class LoginDialog(QDialog):
         self.clear_error()
         is_login = mode == "login"
 
+        self._username_group.setVisible(is_login)
         self._username_label.setVisible(is_login)
         self._username_input.setVisible(is_login)
 
@@ -132,7 +156,7 @@ class LoginDialog(QDialog):
             self._password_label.setText("Пароль")
             self._password_input.setPlaceholderText("Пароль от портала")
             self._submit_btn.setText("Войти")
-            self._mode_toggle_btn.setText("У меня есть vault.enc")
+            self._mode_toggle_btn.setText("Вернуться к мастер-паролю")
             self._username_input.setFocus()
         else:
             self.setWindowTitle("Разблокировка хранилища")
@@ -143,7 +167,7 @@ class LoginDialog(QDialog):
             self._password_label.setText("Мастер-пароль")
             self._password_input.setPlaceholderText("Мастер-пароль")
             self._submit_btn.setText("Разблокировать")
-            self._mode_toggle_btn.setText("Войти по логину и паролю")
+            self._mode_toggle_btn.setText("Войти с логином и паролем")
             self._password_input.setFocus()
 
     def set_loading(self, loading: bool, message: str = "Выполняется проверка...") -> None:
@@ -160,6 +184,8 @@ class LoginDialog(QDialog):
     def show_error(self, message: str) -> None:
         self._error_label.setText(message)
         self._error_label.setVisible(bool(message))
+
+    set_error = show_error
 
     def clear_error(self) -> None:
         self._error_label.clear()
