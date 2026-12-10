@@ -112,6 +112,7 @@ class HomeworkView(QWidget):
     submit_requested = Signal(str, str, str, bool)
     draft_changed = Signal(str, str, str)
     attachment_preview_requested = Signal(str, str, str)
+    attachment_open_requested = Signal(str, str, str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -267,9 +268,15 @@ class HomeworkView(QWidget):
         self._detail_attachment.setObjectName("pillBadge")
         self._detail_attachment.hide()
 
-        self._preview_attachment_btn = QPushButton("Просмотреть")
+        self._preview_attachment_btn = QPushButton("Текст")
+        self._preview_attachment_btn.setToolTip("Показать извлечённый текст вложения")
         self._preview_attachment_btn.clicked.connect(self._on_preview_attachment)
         self._preview_attachment_btn.hide()
+
+        self._open_attachment_btn = QPushButton("Открыть файл")
+        self._open_attachment_btn.setToolTip("Скачать и открыть в программе по умолчанию")
+        self._open_attachment_btn.clicked.connect(self._on_open_attachment)
+        self._open_attachment_btn.hide()
 
         meta_row.addWidget(self._detail_subject)
         meta_row.addWidget(self._meta_sep)
@@ -277,6 +284,7 @@ class HomeworkView(QWidget):
         meta_row.addStretch(1)
         meta_row.addWidget(self._detail_attachment)
         meta_row.addWidget(self._preview_attachment_btn)
+        meta_row.addWidget(self._open_attachment_btn)
 
         inspector_card = QFrame()
         inspector_card.setObjectName("hwInspectorCard")
@@ -451,7 +459,9 @@ class HomeworkView(QWidget):
 
     def set_attachment_loading(self, loading: bool) -> None:
         self._preview_attachment_btn.setEnabled(not loading)
-        self._preview_attachment_btn.setText("Загрузка..." if loading else "Просмотреть")
+        self._open_attachment_btn.setEnabled(not loading)
+        self._preview_attachment_btn.setText("Загрузка..." if loading else "Текст")
+        self._open_attachment_btn.setText("Загрузка..." if loading else "Открыть файл")
 
     def show_attachment_preview(self, filename: str, text: str) -> QDialog:
         """Display extracted attachment text or status in a clean read-only dialog."""
@@ -639,7 +649,10 @@ class HomeworkView(QWidget):
         self._detail_attachment.setVisible(has_attachment)
         self._preview_attachment_btn.setVisible(has_attachment)
         self._preview_attachment_btn.setEnabled(has_attachment)
-        self._preview_attachment_btn.setText("Просмотреть")
+        self._preview_attachment_btn.setText("Текст")
+        self._open_attachment_btn.setVisible(has_attachment)
+        self._open_attachment_btn.setEnabled(has_attachment)
+        self._open_attachment_btn.setText("Открыть файл")
 
         has_grade = bool(entry.grade.strip())
         has_comment = bool(entry.teacher_comment.strip())
@@ -699,6 +712,16 @@ class HomeworkView(QWidget):
             entry.attachment_url,
         )
 
+    def _on_open_attachment(self) -> None:
+        entry = self.selected_entry()
+        if entry is None or not entry.attachment_name:
+            return
+        self.attachment_open_requested.emit(
+            entry.assignment_id,
+            entry.attachment_name,
+            entry.attachment_url,
+        )
+
     def _clear_details(self) -> None:
         self._draft_timer.stop()
         self._active_assignment_id = None
@@ -710,6 +733,7 @@ class HomeworkView(QWidget):
         self._detail_attachment.clear()
         self._detail_attachment.hide()
         self._preview_attachment_btn.hide()
+        self._open_attachment_btn.hide()
         self._detail_grade.clear()
         self._detail_teacher_comment.clear()
         self._feedback_card.hide()

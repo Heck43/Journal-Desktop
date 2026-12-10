@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 from PySide6.QtWidgets import QApplication
 
+from storage.secrets import SecretStorage
 from ui.controller import AppController
 from ui.main_window import MainWindow
 from ui.theme import apply_theme
@@ -34,7 +35,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     apply_theme(app)
 
     window = MainWindow()
-    controller = AppController(window)
+    controller = AppController(window, secret_storage=SecretStorage())
     if smoke_check:
         controller.enable_demo_mode()
         window.show()
@@ -43,7 +44,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     window.show()
-    controller.open_login_dialog()
+    controller.startup_auth()
     return app.exec()
 
 
