@@ -279,6 +279,7 @@
         "__future__",
         "collections",
         "ctypes",
+        "storage",
         "sys",
         "ui"
       ],
@@ -692,6 +693,7 @@
       "role": "python-module",
       "symbols": [
         "def default_vault_path",
+        "def default_attachments_dir",
         "def _lesson_to_entry",
         "def _visit_to_entry",
         "def _assignment_to_entry",
@@ -882,7 +884,9 @@
         "def test_login_dialog_demo_requested_signal",
         "def test_controller_demo_mode_populates_views_and_profile",
         "def test_controller_vault_unlock_error_and_success",
-        "def test_controller_login_error_and_success"
+        "def test_controller_login_error_and_success",
+        "def test_controller_hides_unlock_toggle_and_handles_missing_vault",
+        "def test_controller_saves_credentials_and_auto_logins_on_startup"
       ],
       "depends_on": [],
       "external_deps": [
@@ -976,7 +980,8 @@
         "def test_homework_view_drafts_preserve_per_assignment_and_clear",
         "def test_controller_persists_and_restores_homework_drafts_in_sqlite",
         "def test_homework_service_inspect_attachment_extracts_text",
-        "def test_homework_view_attachment_preview_signal_and_dialog"
+        "def test_homework_view_attachment_preview_signal_and_dialog",
+        "def test_homework_service_download_attachment_to_disk_sniffs_extension"
       ],
       "depends_on": [],
       "external_deps": [
@@ -1052,7 +1057,8 @@
       "symbols": [
         "class InMemoryKeyring",
         "def test_secret_storage_saves_reads_and_deletes_token",
-        "def test_secret_storage_rejects_empty_values"
+        "def test_secret_storage_rejects_empty_values",
+        "def test_secret_storage_saves_reads_and_deletes_credentials"
       ],
       "depends_on": [],
       "external_deps": [
