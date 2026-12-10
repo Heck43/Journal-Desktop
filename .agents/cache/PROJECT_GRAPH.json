@@ -1,9 +1,9 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 58,
+    "files": 59,
     "edges": 14,
-    "entry_points": 9
+    "entry_points": 10
   },
   "entry_points": [
     ".agents/skills/anti-ai-slop/SKILL.md",
@@ -14,6 +14,7 @@
     ".agents/skills/project-onboarding/SKILL.md",
     "AGENTS.md",
     "cli.py",
+    "scripts/build_exe.py",
     "src/main.py"
   ],
   "nodes": {
@@ -246,9 +247,30 @@
         "docs/ROADMAP.md"
       ]
     },
+    "scripts/build_exe.py": {
+      "role": "entry-point",
+      "symbols": [
+        "def _generate_app_icon",
+        "def build_executable",
+        "def main"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "argparse",
+        "os",
+        "pathlib",
+        "subprocess",
+        "sys"
+      ],
+      "is_entry": true,
+      "used_by": []
+    },
     "src/main.py": {
       "role": "entry-point",
       "symbols": [
+        "def _set_windows_app_id",
         "def main"
       ],
       "depends_on": [],
@@ -256,6 +278,7 @@
         "PySide6",
         "__future__",
         "collections",
+        "ctypes",
         "sys",
         "ui"
       ],

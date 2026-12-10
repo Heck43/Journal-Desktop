@@ -16,6 +16,9 @@
   - Добавлено 13 новых offscreen PySide6-тестов (`tests/test_ui_smoke.py`, `tests/test_progress_view.py`, `tests/test_homework_view.py`).
 
 ### Added
+- Сборка автономного Windows-приложения `dist/JournalDesktop.exe` на базе PyInstaller:
+  - Скрипт `scripts/build_exe.py` (режимы `--onefile` по умолчанию и `--onedir`, генерация иконки `J`, исключение неиспользуемых модулей PySide6, hidden import `keyring.backends.Windows`).
+  - Поддержка Windows `AppUserModelID` и флага `--smoke-check` в `src/main.py`, optional-зависимость `build` (`pyinstaller>=6.10.0`) в `pyproject.toml`, инструкция сборки в `docs/DEVELOPMENT.md`.
 - Полноценный интерактивный прототип PySide6 GUI:
   - Навигация по датам (`<`, `QDateEdit`, `Сегодня`, `>`) в `src/ui/schedule_view.py`.
   - Экран «Оценки и посещаемость» (`src/ui/progress_view.py`) со сводкой среднего балла/посещаемости и живыми фильтрами (`tests/test_progress_view.py`).
