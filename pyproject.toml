@@ -1,21 +1,44 @@
-[project]
-name = "ittopjournal"
-version = "0.1.0"
-description = "Python-библиотека для работы с API колледжа ITTOP (journal.top-academy.ru)"
-authors = [
-    { name="Neitan Rudinsky", email="rudinskyneitan@gmail.com" }
-]
-license = {text = "MIT"}
-readme = "README.md"
-requires-python = ">=3.7"
-dependencies = [
-    "requests>=2.25.0",
-    "pydantic>=1.10.0"
-]
-
-[project.urls]
-Homepage = "https://github.com/neitan001/ittopjournal-Python-SDK"
-
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "journal-desktop"
+version = "0.2.0"
+description = "Desktop client core for ITTOP Journal (msapi.top-academy.ru/api/v2)"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27.0",
+    "pydantic>=2.7.0",
+    "pydantic-settings>=2.2.0",
+    "sqlalchemy>=2.0.0",
+    "keyring>=25.0.0",
+    "cryptography>=44.0.0",
+    "PySide6>=6.7.0",
+]
+
+[project.optional-dependencies]
+ingest = [
+    "pypdf>=4.0.0",
+    "python-docx>=1.1.0",
+    "python-pptx>=0.6.23",
+    "openpyxl>=3.1.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "ruff>=0.4.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.setuptools.packages.find]
+where = ["src"]
