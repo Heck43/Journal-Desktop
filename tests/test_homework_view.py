@@ -196,6 +196,8 @@ def test_homework_submit_and_overwrite_confirmation(
 
     # hw-2 has existing submission: declining QMessageBox prevents emit.
     view.list_widget().setCurrentRow(1)
+    view._comment_edit.setPlainText("Готовое решение")
+    view.set_selected_file("C:/tmp/solution.zip")
     monkeypatch.setattr(
         QMessageBox,
         "question",
