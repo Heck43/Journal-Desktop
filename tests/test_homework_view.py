@@ -401,7 +401,8 @@ def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch(qapp: QAp
     assert view._uniqueness_label.isHidden()
     assert view._uniqueness_label.text() == ""
 
-    # No peer texts -> local check reports 100%.
+    # No peer texts -> local check reports 100% (composer is only shown for active tasks).
+    view.list_widget().setCurrentRow(0)
     view.set_peer_texts([])
     view._comment_edit.setPlainText("Любой непустой текст решения.")
     view._check_uniqueness_btn.click()

@@ -359,9 +359,9 @@ class HomeworkView(QWidget):
         feedback_layout.addWidget(self._detail_teacher_comment)
         self._feedback_card.hide()
 
-        composer_panel = QFrame()
-        composer_panel.setObjectName("composerPanel")
-        composer_layout = QVBoxLayout(composer_panel)
+        self._composer_panel = QFrame()
+        self._composer_panel.setObjectName("composerPanel")
+        composer_layout = QVBoxLayout(self._composer_panel)
         composer_layout.setContentsMargins(14, 10, 14, 10)
         composer_layout.setSpacing(8)
 
@@ -430,7 +430,7 @@ class HomeworkView(QWidget):
         right_layout.addWidget(self._attachment_bar)
         right_layout.addWidget(inspector_card)
         right_layout.addWidget(self._feedback_card)
-        right_layout.addWidget(composer_panel)
+        right_layout.addWidget(self._composer_panel)
         right_layout.addStretch(1)
 
         detail_scroll.setWidget(detail_content)
@@ -707,6 +707,7 @@ class HomeworkView(QWidget):
         self._reset_uniqueness_indicator()
         self._check_uniqueness_btn.setEnabled(True)
         self._submit_btn.setEnabled(True)
+        self._composer_panel.setVisible(bucket == "active")
 
     def _apply_draft_to_composer(self, assignment_id: str) -> None:
         comment, file_path = self._drafts.get(assignment_id, ("", ""))
@@ -790,6 +791,7 @@ class HomeworkView(QWidget):
         self._reset_uniqueness_indicator()
         self._check_uniqueness_btn.setEnabled(False)
         self._submit_btn.setEnabled(False)
+        self._composer_panel.show()
 
     def _reset_uniqueness_indicator(self) -> None:
         self._uniqueness_bar.setValue(0)

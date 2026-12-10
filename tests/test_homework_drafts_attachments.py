@@ -268,6 +268,39 @@ def test_normalise_item_replaces_literal_null_theme() -> None:
     assert item.title == "Домашнее задание"
 
 
+def test_homework_composer_shown_only_for_active_assignments() -> None:
+    _qapp()
+    view = HomeworkView()
+    view.show()
+    view.set_entries(
+        [
+            HomeworkEntry("a", "Python", "Активное", "2026-12-20", "Активно", "Текст"),
+            HomeworkEntry("s", "Python", "Сданное", "2026-12-20", "Сдано", "Текст"),
+            HomeworkEntry(
+                "c", "Python", "Проверенное", "2026-12-20", "Проверено", "Текст", grade="12"
+            ),
+        ],
+        source="online",
+    )
+    composer = view._composer_panel
+
+    view._list.setCurrentRow(0)
+    assert composer.isVisible()
+    assert view._submit_btn.isVisible()
+
+    view._list.setCurrentRow(1)
+    assert not composer.isVisible()
+    assert not view._submit_btn.isVisible()
+
+    view._list.setCurrentRow(2)
+    assert not composer.isVisible()
+    assert view._feedback_card.isVisible()
+
+    view._list.setCurrentRow(0)
+    assert composer.isVisible()
+    view.close()
+
+
 def test_homework_view_displays_subject_and_fuzzy_searches_middle_words() -> None:
     _qapp()
     view = HomeworkView()
