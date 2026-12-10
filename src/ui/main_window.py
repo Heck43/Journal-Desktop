@@ -8,6 +8,7 @@ from typing import Any
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QDialog,
     QFrame,
     QHBoxLayout,
@@ -165,8 +166,14 @@ class MainWindow(QMainWindow):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Journal Desktop")
-        self.resize(1120, 720)
-        self.setMinimumSize(840, 560)
+        target_w, target_h = 1320, 840
+        screen = QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            target_w = min(target_w, max(960, avail.width() - 80))
+            target_h = min(target_h, max(640, avail.height() - 80))
+        self.resize(target_w, target_h)
+        self.setMinimumSize(900, 600)
 
         self._nav_rail = self._build_nav_rail()
         self._top_bar = self._build_top_bar()

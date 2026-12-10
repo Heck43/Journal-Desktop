@@ -70,6 +70,7 @@
 - Расширен `.gitignore` правилами для артефактов сборки (`.exe`, `.msi`, `*.spec`) и локальных БД (`*.db`, `*.sqlite*`).
 
 ### Fixed
+- `MainWindow` и `HomeworkView` (`src/ui/main_window.py`, `src/ui/homework_view.py`): увеличен стартовый размер окна до `1320×840` (с адаптацией под экран), расширены отступы и высота полей инспектора ДЗ для более свободной компоновки.
 - `HomeworkView` и `TopAcademyAdapter` (`src/ui/homework_view.py`, `src/api/homework_adapter.py`): вложение с кнопками «Текст» и «Открыть файл» вынесено на отдельную строку с сокращением длинных имён (`ElideMiddle`), исправлено горизонтальное распирание правой панели и кнопки «Отправить решение» при длинных названиях предметов/файлов, а также заменено буквальное `"null"` в названии ДЗ на «Домашнее задание».
 - `LoginDialog` и `AppController` (`src/ui/login_dialog.py`, `src/ui/controller.py`): при отсутствии `vault.enc` скрыта кнопка переключения в режим разблокировки мастер-паролем и добавлена понятная обработка отсутствующего хранилища вместо ошибки `Vault file does not exist`.
 - `AsyncWorker` (`src/ui/workers.py`): переведён на единый постоянный фоновый `asyncio` event loop (`run_coroutine_threadsafe`), что устранило `RuntimeError: Event loop is closed` при последовательных запросах через `JournalApiClient` / `httpx.AsyncClient`.

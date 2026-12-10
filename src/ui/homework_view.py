@@ -238,8 +238,8 @@ class HomeworkView(QWidget):
         detail_content = QWidget()
         detail_content.setMinimumWidth(0)
         right_layout = QVBoxLayout(detail_content)
-        right_layout.setContentsMargins(14, 0, 8, 8)
-        right_layout.setSpacing(10)
+        right_layout.setContentsMargins(20, 2, 10, 12)
+        right_layout.setSpacing(12)
 
         title_row = QHBoxLayout()
         title_row.setContentsMargins(0, 0, 0, 0)
@@ -306,8 +306,8 @@ class HomeworkView(QWidget):
         desc_caption.setObjectName("statLabel")
         self._description_view = QPlainTextEdit()
         self._description_view.setReadOnly(True)
-        self._description_view.setMinimumHeight(76)
-        self._description_view.setMaximumHeight(110)
+        self._description_view.setMinimumHeight(92)
+        self._description_view.setMaximumHeight(140)
         inspector_layout.addWidget(desc_caption)
         inspector_layout.addWidget(self._description_view)
 
@@ -355,8 +355,8 @@ class HomeworkView(QWidget):
 
         self._comment_edit = QPlainTextEdit()
         self._comment_edit.setPlaceholderText("Введите комментарий или текст решения...")
-        self._comment_edit.setMinimumHeight(76)
-        self._comment_edit.setMaximumHeight(120)
+        self._comment_edit.setMinimumHeight(96)
+        self._comment_edit.setMaximumHeight(160)
         self._comment_edit.textChanged.connect(self._on_draft_edited)
 
         file_row = QHBoxLayout()
@@ -413,9 +413,9 @@ class HomeworkView(QWidget):
 
         splitter.addWidget(master_pane)
         splitter.addWidget(detail_scroll)
-        splitter.setStretchFactor(0, 36)
-        splitter.setStretchFactor(1, 64)
-        splitter.setSizes([360, 640])
+        splitter.setStretchFactor(0, 33)
+        splitter.setStretchFactor(1, 67)
+        splitter.setSizes([350, 720])
         return splitter
 
     def state(self) -> ViewState:
