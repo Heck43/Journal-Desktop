@@ -247,3 +247,23 @@ def test_controller_login_error_and_success(
     assert ok_controller.current_user is not None
     assert ok_window._profile_title.text() == "Алексеев Алексей"
     ok_window.close()
+
+
+def test_controller_hides_unlock_toggle_and_handles_missing_vault(
+    qapp: QApplication,
+    tmp_path: Path,
+) -> None:
+    window = MainWindow()
+    vault = EncryptedCredentialsVault(tmp_path / "missing_vault.enc")
+    controller = AppController(window, vault=vault, client=_make_mock_client())
+
+    dlg = controller.open_login_dialog()
+    assert dlg.mode() == "login"
+    assert dlg._mode_toggle_btn.isHidden()
+
+    # Even if unlock is triggered directly without vault.enc, switch cleanly to login mode
+    controller._handle_unlock(dlg, "any-master")
+    assert dlg.mode() == "login"
+    assert "vault.enc ещё не создано" in dlg._error_label.text()
+    dlg.close()
+    window.close()
