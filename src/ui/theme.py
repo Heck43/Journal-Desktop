@@ -589,12 +589,24 @@ QComboBox::drop-down {{
     border: none;
 }}
 
-QComboBox QAbstractItemView {{
+QComboBox QAbstractItemView, QListView#subjectCompleterPopup {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border_strong};
+    border-radius: 6px;
+    color: {tokens.text_primary};
     selection-background-color: {tokens.accent_soft};
     selection-color: {tokens.text_primary};
     outline: 0;
+    padding: 4px;
+}}
+
+QListView#subjectCompleterPopup::item {{
+    padding: 6px 10px;
+    border-radius: 4px;
+}}
+
+QPushButton#subjectsToggleBtn {{
+    padding: 6px 0px;
 }}
 
 QSplitter::handle {{

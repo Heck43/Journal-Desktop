@@ -8,10 +8,11 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import Literal
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QStringListModel, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QComboBox,
+    QCompleter,
     QDialog,
     QFileDialog,
     QFrame,
@@ -59,7 +60,6 @@ _BUCKET_DOTS: dict[HomeworkBucket, str] = {
     "checked": "✓",
 }
 _BUCKET_ORDER: dict[HomeworkBucket, int] = {"active": 0, "submitted": 1, "checked": 2}
-_ALL_SUBJECTS = "Все предметы"
 _OVERDUE_BRUSH = QBrush(QColor("#f87171"))
 _MUTED_BRUSH = QBrush(QColor("#7c8294"))
 _SOURCE_LABELS: dict[SourceStatus, str] = {
@@ -194,6 +194,8 @@ class HomeworkView(QWidget):
         self._source_status: SourceStatus | None = None
         self._entries: list[HomeworkEntry] = []
         self._filtered_entries: list[HomeworkEntry] = []
+        self._subjects: list[str] = []
+        self._subjects_lower: set[str] = set()
         self._selected_file_path: str = ""
         self._drafts: dict[str, tuple[str, str]] = {}
         self._loading_draft = False
@@ -239,14 +241,28 @@ class HomeworkView(QWidget):
         toolbar.addWidget(self._refresh_btn)
 
         self._search_input = QLineEdit()
-        self._search_input.setPlaceholderText("Поиск по заданию или предмету...")
+        self._search_input.setPlaceholderText("Поиск по предмету или заданию...")
         self._search_input.setClearButtonEnabled(True)
         self._search_input.textChanged.connect(self._apply_filters)
 
-        self._subject_filter = QComboBox()
-        self._subject_filter.setObjectName("subjectFilter")
-        self._subject_filter.addItem(_ALL_SUBJECTS)
-        self._subject_filter.currentIndexChanged.connect(self._apply_filters)
+        self._subject_model = QStringListModel(self)
+        self._subject_completer = QCompleter(self._subject_model, self)
+        self._subject_completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self._subject_completer.setFilterMode(Qt.MatchFlag.MatchContains)
+        self._subject_completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+        self._subject_completer.setMaxVisibleItems(10)
+        popup = self._subject_completer.popup()
+        if popup is not None:
+            popup.setObjectName("subjectCompleterPopup")
+        self._subject_completer.activated.connect(self._on_subject_completed)
+        self._search_input.setCompleter(self._subject_completer)
+
+        self._subjects_btn = QPushButton("▾")
+        self._subjects_btn.setObjectName("subjectsToggleBtn")
+        self._subjects_btn.setToolTip("Показать все предметы")
+        self._subjects_btn.setFixedWidth(34)
+        self._subjects_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._subjects_btn.clicked.connect(self._show_all_subjects)
 
         self._stack = QStackedWidget()
 
@@ -299,12 +315,17 @@ class HomeworkView(QWidget):
         self._list.setWordWrap(False)
         self._list.currentRowChanged.connect(self._on_selection_changed)
 
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(0, 0, 0, 0)
+        search_row.setSpacing(6)
+        search_row.addWidget(self._search_input, 1)
+        search_row.addWidget(self._subjects_btn)
+
         master_pane = QWidget()
         master_layout = QVBoxLayout(master_pane)
         master_layout.setContentsMargins(0, 0, 0, 0)
         master_layout.setSpacing(8)
-        master_layout.addWidget(self._search_input)
-        master_layout.addWidget(self._subject_filter)
+        master_layout.addLayout(search_row)
         master_layout.addWidget(self._list, 1)
 
         detail_scroll = QScrollArea()
@@ -639,7 +660,9 @@ class HomeworkView(QWidget):
 
         self._state = "data"
         self._entries = sorted(entries, key=_sort_key)
-        self._rebuild_subject_filter()
+        self._subjects = sorted({entry.subject for entry in self._entries}, key=str.lower)
+        self._subjects_lower = {s.lower() for s in self._subjects}
+        self._subject_model.setStringList(self._subjects)
         self._apply_filters()
         self._stack.setCurrentWidget(self._data_page)
 
@@ -685,31 +708,23 @@ class HomeworkView(QWidget):
             _repolish(pill)
         self._apply_filters()
 
-    def _rebuild_subject_filter(self) -> None:
-        previous = self._subject_filter.currentText()
-        subjects = sorted({entry.subject for entry in self._entries}, key=str.lower)
-        self._subject_filter.blockSignals(True)
-        self._subject_filter.clear()
-        self._subject_filter.addItem(_ALL_SUBJECTS)
-        for subject in subjects:
-            self._subject_filter.addItem(subject)
-            self._subject_filter.setItemData(
-                self._subject_filter.count() - 1, subject, Qt.ItemDataRole.ToolTipRole
-            )
-        index = self._subject_filter.findText(previous)
-        self._subject_filter.setCurrentIndex(max(index, 0))
-        self._subject_filter.blockSignals(False)
+    def _show_all_subjects(self) -> None:
+        self._search_input.setFocus()
+        self._subject_completer.setCompletionPrefix("")
+        self._subject_completer.complete()
+
+    def _on_subject_completed(self, _subject: str) -> None:
+        self._apply_filters()
 
     def _apply_filters(self) -> None:
         query = self._search_input.text().strip().lower()
         status_filter = self._status_filter.currentText()
-        subject = self._subject_filter.currentText()
-        any_subject = self._subject_filter.currentIndex() <= 0 or subject == _ALL_SUBJECTS
+        exact_subject = query in self._subjects_lower
 
         scoped = [
             entry
             for entry in self._entries
-            if (any_subject or entry.subject == subject) and _matches_search(query, entry)
+            if (entry.subject.lower() == query if exact_subject else _matches_search(query, entry))
         ]
         self._update_pill_counts(scoped)
         self._filtered_entries = [

@@ -8,9 +8,9 @@ from collections.abc import Generator
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QApplication,
-    QComboBox,
     QFrame,
     QLabel,
     QListWidget,
@@ -349,11 +349,16 @@ def test_homework_subject_filter_and_pill_counts(qapp: QApplication) -> None:
     view = HomeworkView()
     view.set_entries(_sample_entries(), source="online")
 
-    subject_filter = view.findChild(QComboBox, "subjectFilter")
-    assert subject_filter is not None
-    assert subject_filter.count() == 4  # all subjects + 3 unique ones
+    completer = view._search_input.completer()
+    assert completer is not None
+    assert completer.filterMode() == Qt.MatchFlag.MatchContains
+    assert completer.model().stringList() == ["Python", "Алгоритмы", "Базы данных"]
 
-    subject_filter.setCurrentText("Python")
+    completer.setCompletionPrefix("баз")
+    assert completer.completionCount() == 1
+    assert completer.currentCompletion() == "Базы данных"
+
+    view._search_input.setText("Python")
     assert [e.assignment_id for e in view._filtered_entries] == ["hw-1"]
     pills = {
         pill.text().rsplit(" ", 1)[0].strip(): pill
@@ -362,7 +367,7 @@ def test_homework_subject_filter_and_pill_counts(qapp: QApplication) -> None:
     assert pills["Все"].text().endswith("1")
     assert pills["Сдано"].text().endswith("0")
 
-    subject_filter.setCurrentIndex(0)
+    view._search_input.clear()
     assert view.row_count() == 3
     view.close()
 
