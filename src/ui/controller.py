@@ -103,6 +103,8 @@ def _assignment_to_entry(assignment: DiaryAssignment) -> HomeworkEntry:
         has_existing_submission=assignment.has_existing_submission,
         grade=assignment.grade,
         teacher_comment=assignment.teacher_comment,
+        submitted_answer=assignment.submitted_answer,
+        submitted_filename=assignment.submitted_filename,
     )
 
 

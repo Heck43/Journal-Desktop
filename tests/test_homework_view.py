@@ -10,11 +10,11 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
     QFrame,
     QLabel,
     QListWidget,
     QMessageBox,
-    QProgressBar,
     QPushButton,
 )
 
@@ -152,29 +152,6 @@ def test_homework_master_detail_and_filtering(qapp: QApplication) -> None:
     view.close()
 
 
-def test_homework_uniqueness_check(qapp: QApplication) -> None:
-    view = HomeworkView()
-    view.set_entries(
-        _sample_entries(),
-        source="online",
-        peer_texts=["Реализовать асинхронный сборщик данных на asyncio и aiohttp."],
-    )
-    view.list_widget().setCurrentRow(0)
-
-    view._comment_edit.setPlainText("")
-    view._check_uniqueness_btn.click()
-    assert "Введите текст" in view._uniqueness_label.text()
-
-    view._comment_edit.setPlainText("Реализовать асинхронный сборщик данных на asyncio и aiohttp.")
-    view._check_uniqueness_btn.click()
-    assert "совпадение 100%" in view._uniqueness_label.text()
-
-    view._comment_edit.setPlainText("Совершенно уникальный собственный код без совпадений")
-    view._check_uniqueness_btn.click()
-    assert "Уникальность: 100%" in view._uniqueness_label.text()
-    view.close()
-
-
 def test_homework_submit_and_overwrite_confirmation(
     qapp: QApplication,
     monkeypatch: pytest.MonkeyPatch,
@@ -221,7 +198,10 @@ def test_homework_filter_pills_exclusivity_sync_and_list_filtering(qapp: QApplic
     view = HomeworkView()
     view.set_entries(_sample_entries(), source="online")
 
-    pills = {pill.text(): pill for pill in view.findChildren(QPushButton, "filterPill")}
+    pills = {
+        pill.text().rsplit(" ", 1)[0].strip(): pill
+        for pill in view.findChildren(QPushButton, "filterPill")
+    }
     assert set(pills) == {"Все", "Активные", "Сдано", "Проверено"}
 
     hw_list = view.findChild(QListWidget, "hwList")
@@ -350,64 +330,61 @@ def test_homework_inspector_status_badge_and_feedback_card_visibility(qapp: QApp
     view.close()
 
 
-def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch(qapp: QApplication) -> None:
+def test_homework_submit_disabled_until_file_or_comment(qapp: QApplication) -> None:
+    view = HomeworkView()
+    view.set_entries(_sample_entries(), source="online")
+    view.list_widget().setCurrentRow(0)
+    assert not view._submit_btn.isEnabled()
+
+    view.set_selected_file("C:/tmp/solution.zip")
+    assert view._submit_btn.isEnabled()
+
+    view.set_selected_file("")
+    view._comment_edit.setPlainText("Пояснение")
+    assert view._submit_btn.isEnabled()
+    view.close()
+
+
+def test_homework_subject_filter_and_pill_counts(qapp: QApplication) -> None:
+    view = HomeworkView()
+    view.set_entries(_sample_entries(), source="online")
+
+    subject_filter = view.findChild(QComboBox, "subjectFilter")
+    assert subject_filter is not None
+    assert subject_filter.count() == 4  # all subjects + 3 unique ones
+
+    subject_filter.setCurrentText("Python")
+    assert [e.assignment_id for e in view._filtered_entries] == ["hw-1"]
+    pills = {
+        pill.text().rsplit(" ", 1)[0].strip(): pill
+        for pill in view.findChildren(QPushButton, "filterPill")
+    }
+    assert pills["Все"].text().endswith("1")
+    assert pills["Сдано"].text().endswith("0")
+
+    subject_filter.setCurrentIndex(0)
+    assert view.row_count() == 3
+    view.close()
+
+
+def test_homework_submitted_entry_shows_own_submission(qapp: QApplication) -> None:
+    entry = HomeworkEntry(
+        assignment_id="hw-s",
+        subject="SQL",
+        title="Сдано",
+        deadline="2026-12-01",
+        status="Сдано",
+        description="Условие.",
+        submitted_answer="Мой ответ",
+        submitted_filename="work.docx",
+    )
     view = HomeworkView()
     view.show()
-    view.set_entries(
-        _sample_entries(),
-        source="online",
-        peer_texts=["Реализовать асинхронный сборщик данных на asyncio и aiohttp."],
-    )
-
-    composer_panel = view.findChild(QFrame, "composerPanel")
-    uniqueness_bar = view.findChild(QProgressBar, "uniquenessBar")
-    assert composer_panel is not None
-    assert uniqueness_bar is not None
-    assert uniqueness_bar.minimum() == 0
-    assert uniqueness_bar.maximum() == 100
-    assert uniqueness_bar.isHidden()
-    assert uniqueness_bar.value() == 0
-
-    # Empty comment keeps bar hidden.
-    view._comment_edit.setPlainText("   ")
-    view._check_uniqueness_btn.click()
-    assert uniqueness_bar.isHidden()
-    assert view._uniqueness_label.isVisible()
-
-    # Exact peer match -> 0% uniqueness.
-    view._comment_edit.setPlainText("Реализовать асинхронный сборщик данных на asyncio и aiohttp.")
-    view._check_uniqueness_btn.click()
-    assert uniqueness_bar.isVisible()
-    assert uniqueness_bar.value() == 0
-
-    # Partial overlap -> strictly between 0 and 100.
-    view._comment_edit.setPlainText(
-        "Реализовать асинхронный сборщик данных с совершенно другим модулем хранения."
-    )
-    view._check_uniqueness_btn.click()
-    assert uniqueness_bar.isVisible()
-    assert 0 < uniqueness_bar.value() < 100
-
-    # Unique answer with zero token overlap -> 100% uniqueness.
-    view._comment_edit.setPlainText("Алгоритм Дейкстры вычисляет кратчайшие пути графа.")
-    view._check_uniqueness_btn.click()
-    assert uniqueness_bar.isVisible()
-    assert uniqueness_bar.value() == 100
-
-    # Switching assignment resets the bar and hides both indicators.
-    view.list_widget().setCurrentRow(1)
-    assert uniqueness_bar.isHidden()
-    assert uniqueness_bar.value() == 0
-    assert view._uniqueness_label.isHidden()
-    assert view._uniqueness_label.text() == ""
-
-    # No peer texts -> local check reports 100% (composer is only shown for active tasks).
-    view.list_widget().setCurrentRow(0)
-    view.set_peer_texts([])
-    view._comment_edit.setPlainText("Любой непустой текст решения.")
-    view._check_uniqueness_btn.click()
-    assert uniqueness_bar.isVisible()
-    assert uniqueness_bar.value() == 100
+    view.set_entries([entry], source="online")
+    assert view._submission_card.isVisible()
+    assert view._submission_text.text() == "Мой ответ"
+    assert view._submission_file.text() == "work.docx"
+    assert view._composer_panel.isHidden()
     view.close()
 
 

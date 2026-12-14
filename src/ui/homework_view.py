@@ -1,13 +1,15 @@
-"""Linear-inspired master-detail homework workspace with filtering, uniqueness check, and submit guard."""
+"""Linear-inspired master-detail homework workspace with status/subject filters and submit guard."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from difflib import SequenceMatcher
 from typing import Literal
 
 from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -29,8 +31,6 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
-from core.uniqueness import highest_similarity
 
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
@@ -58,6 +58,10 @@ _BUCKET_DOTS: dict[HomeworkBucket, str] = {
     "submitted": "◐",
     "checked": "✓",
 }
+_BUCKET_ORDER: dict[HomeworkBucket, int] = {"active": 0, "submitted": 1, "checked": 2}
+_ALL_SUBJECTS = "Все предметы"
+_OVERDUE_BRUSH = QBrush(QColor("#f87171"))
+_MUTED_BRUSH = QBrush(QColor("#7c8294"))
 _SOURCE_LABELS: dict[SourceStatus, str] = {
     "online": "Онлайн",
     "cache": "Кэш",
@@ -80,6 +84,8 @@ class HomeworkEntry:
     has_existing_submission: bool = False
     grade: str = ""
     teacher_comment: str = ""
+    submitted_answer: str = ""
+    submitted_filename: str = ""
 
 
 def _matches_status_filter(status: str, filter_label: str) -> bool:
@@ -123,6 +129,49 @@ def _status_bucket(status: str) -> HomeworkBucket:
     return "active"
 
 
+def _parse_deadline(raw: str) -> date | None:
+    try:
+        return date.fromisoformat(raw.strip()[:10])
+    except ValueError:
+        return None
+
+
+def _is_overdue(entry: HomeworkEntry) -> bool:
+    due = _parse_deadline(entry.deadline)
+    return due is not None and _status_bucket(entry.status) == "active" and due < date.today()
+
+
+def _deadline_caption(entry: HomeworkEntry) -> str:
+    due = _parse_deadline(entry.deadline)
+    if due is None:
+        return entry.deadline
+    text = due.strftime("%d.%m.%Y")
+    if _status_bucket(entry.status) != "active":
+        return f"срок {text}"
+    days = (due - date.today()).days
+    if days < 0:
+        return f"просрочено · {text}"
+    if days == 0:
+        return "сегодня"
+    if days == 1:
+        return "завтра"
+    return f"до {text}"
+
+
+def _sort_key(entry: HomeworkEntry) -> tuple[int, int, int]:
+    """Active first (nearest deadline, then overdue), then submitted, then checked (newest first)."""
+    bucket = _status_bucket(entry.status)
+    due = _parse_deadline(entry.deadline)
+    ordinal = due.toordinal() if due else 0
+    if bucket == "active":
+        if due is None:
+            return (0, 2, 0)
+        if due >= date.today():
+            return (0, 0, ordinal)
+        return (0, 1, -ordinal)
+    return (_BUCKET_ORDER[bucket], 0, -ordinal)
+
+
 def _repolish(widget: QWidget) -> None:
     style = widget.style()
     if style is not None:
@@ -145,7 +194,6 @@ class HomeworkView(QWidget):
         self._source_status: SourceStatus | None = None
         self._entries: list[HomeworkEntry] = []
         self._filtered_entries: list[HomeworkEntry] = []
-        self._peer_texts: list[str] = []
         self._selected_file_path: str = ""
         self._drafts: dict[str, tuple[str, str]] = {}
         self._loading_draft = False
@@ -191,9 +239,14 @@ class HomeworkView(QWidget):
         toolbar.addWidget(self._refresh_btn)
 
         self._search_input = QLineEdit()
-        self._search_input.setPlaceholderText("Поиск по предмету (например, философия)...")
+        self._search_input.setPlaceholderText("Поиск по заданию или предмету...")
         self._search_input.setClearButtonEnabled(True)
         self._search_input.textChanged.connect(self._apply_filters)
+
+        self._subject_filter = QComboBox()
+        self._subject_filter.setObjectName("subjectFilter")
+        self._subject_filter.addItem(_ALL_SUBJECTS)
+        self._subject_filter.currentIndexChanged.connect(self._apply_filters)
 
         self._stack = QStackedWidget()
 
@@ -251,6 +304,7 @@ class HomeworkView(QWidget):
         master_layout.setContentsMargins(0, 0, 0, 0)
         master_layout.setSpacing(8)
         master_layout.addWidget(self._search_input)
+        master_layout.addWidget(self._subject_filter)
         master_layout.addWidget(self._list, 1)
 
         detail_scroll = QScrollArea()
@@ -335,6 +389,24 @@ class HomeworkView(QWidget):
         inspector_layout.addWidget(desc_caption)
         inspector_layout.addWidget(self._description_view)
 
+        self._submission_card = QFrame()
+        self._submission_card.setObjectName("hwInspectorCard")
+        submission_layout = QVBoxLayout(self._submission_card)
+        submission_layout.setContentsMargins(14, 10, 14, 10)
+        submission_layout.setSpacing(6)
+        submission_caption = QLabel("Ваша сдача")
+        submission_caption.setObjectName("statLabel")
+        self._submission_file = QLabel()
+        self._submission_file.setObjectName("pillBadge")
+        self._submission_file.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
+        self._submission_text = QLabel()
+        self._submission_text.setWordWrap(True)
+        self._submission_text.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        submission_layout.addWidget(submission_caption)
+        submission_layout.addWidget(self._submission_file)
+        submission_layout.addWidget(self._submission_text)
+        self._submission_card.hide()
+
         self._feedback_card = QFrame()
         self._feedback_card.setObjectName("hwFeedbackCard")
         feedback_layout = QVBoxLayout(self._feedback_card)
@@ -368,7 +440,7 @@ class HomeworkView(QWidget):
         answer_header = QHBoxLayout()
         answer_header.setContentsMargins(0, 0, 0, 0)
         answer_header.setSpacing(8)
-        answer_caption = QLabel("Ваш ответ")
+        answer_caption = QLabel("Сдать работу")
         answer_caption.setObjectName("statLabel")
         self._draft_status_label = QLabel("")
         self._draft_status_label.setObjectName("mutedText")
@@ -377,11 +449,14 @@ class HomeworkView(QWidget):
         answer_header.addStretch(1)
         answer_header.addWidget(self._draft_status_label)
 
+        comment_caption = QLabel("Комментарий к работе (необязательно)")
+        comment_caption.setObjectName("mutedText")
         self._comment_edit = QPlainTextEdit()
-        self._comment_edit.setPlaceholderText("Введите комментарий или текст решения...")
-        self._comment_edit.setMinimumHeight(96)
-        self._comment_edit.setMaximumHeight(160)
+        self._comment_edit.setPlaceholderText("Если нужно — добавьте пояснение для преподавателя...")
+        self._comment_edit.setMinimumHeight(64)
+        self._comment_edit.setMaximumHeight(110)
         self._comment_edit.textChanged.connect(self._on_draft_edited)
+        self._comment_edit.textChanged.connect(self._refresh_submit_state)
 
         file_row = QHBoxLayout()
         file_row.setContentsMargins(0, 0, 0, 0)
@@ -395,40 +470,26 @@ class HomeworkView(QWidget):
         file_row.addWidget(self._pick_file_btn)
         file_row.addWidget(self._file_label, 1)
 
-        self._uniqueness_bar = QProgressBar()
-        self._uniqueness_bar.setObjectName("uniquenessBar")
-        self._uniqueness_bar.setRange(0, 100)
-        self._uniqueness_bar.setTextVisible(False)
-        self._uniqueness_bar.hide()
-
-        self._uniqueness_label = QLabel("")
-        self._uniqueness_label.setObjectName("mutedText")
-        self._uniqueness_label.setWordWrap(True)
-        self._uniqueness_label.hide()
-
         action_row = QHBoxLayout()
         action_row.setContentsMargins(0, 2, 0, 0)
         action_row.setSpacing(10)
-        self._check_uniqueness_btn = QPushButton("Проверить уникальность")
-        self._check_uniqueness_btn.clicked.connect(self._check_uniqueness)
         self._submit_btn = QPushButton("Отправить решение")
         self._submit_btn.setObjectName("primaryButton")
         self._submit_btn.clicked.connect(self._on_submit)
-        action_row.addWidget(self._check_uniqueness_btn)
         action_row.addStretch(1)
         action_row.addWidget(self._submit_btn)
 
         composer_layout.addLayout(answer_header)
-        composer_layout.addWidget(self._comment_edit)
         composer_layout.addLayout(file_row)
-        composer_layout.addWidget(self._uniqueness_bar)
-        composer_layout.addWidget(self._uniqueness_label)
+        composer_layout.addWidget(comment_caption)
+        composer_layout.addWidget(self._comment_edit)
         composer_layout.addLayout(action_row)
 
         right_layout.addLayout(title_row)
         right_layout.addLayout(meta_row)
         right_layout.addWidget(self._attachment_bar)
         right_layout.addWidget(inspector_card)
+        right_layout.addWidget(self._submission_card)
         right_layout.addWidget(self._feedback_card)
         right_layout.addWidget(self._composer_panel)
         right_layout.addStretch(1)
@@ -469,6 +530,7 @@ class HomeworkView(QWidget):
     def set_selected_file(self, path: str) -> None:
         self._selected_file_path = path.strip()
         self._file_label.setText(self._selected_file_path or "Файл не выбран")
+        self._refresh_submit_state()
         if not self._loading_draft:
             self._flush_draft()
 
@@ -525,9 +587,6 @@ class HomeworkView(QWidget):
         dialog.open()
         return dialog
 
-    def set_peer_texts(self, texts: Sequence[str]) -> None:
-        self._peer_texts = [t for t in texts if t.strip()]
-
     def set_loading(self, message: str = "Загрузка домашних заданий...") -> None:
         self._state = "loading"
         self._loading_label.setText(message)
@@ -570,19 +629,17 @@ class HomeworkView(QWidget):
         *,
         source: SourceStatus = "online",
         updated_at: str | None = None,
-        peer_texts: Sequence[str] | None = None,
     ) -> None:
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
-        if peer_texts is not None:
-            self.set_peer_texts(peer_texts)
 
         if not entries:
             self.set_empty(source=source, updated_at=updated_at)
             return
 
         self._state = "data"
-        self._entries = list(entries)
+        self._entries = sorted(entries, key=_sort_key)
+        self._rebuild_subject_filter()
         self._apply_filters()
         self._stack.setCurrentWidget(self._data_page)
 
@@ -592,9 +649,8 @@ class HomeworkView(QWidget):
         *,
         source: SourceStatus = "online",
         updated_at: str | None = None,
-        peer_texts: Sequence[str] | None = None,
     ) -> None:
-        self.set_entries(entries, source=source, updated_at=updated_at, peer_texts=peer_texts)
+        self.set_entries(entries, source=source, updated_at=updated_at)
 
     def set_source_status(
         self,
@@ -619,9 +675,6 @@ class HomeworkView(QWidget):
         else:
             self._updated_label.hide()
 
-    def check_uniqueness(self) -> None:
-        self._check_uniqueness()
-
     def _select_filter(self, label: str) -> None:
         if self._status_filter.currentText() != label:
             self._status_filter.setCurrentText(label)
@@ -632,23 +685,49 @@ class HomeworkView(QWidget):
             _repolish(pill)
         self._apply_filters()
 
+    def _rebuild_subject_filter(self) -> None:
+        previous = self._subject_filter.currentText()
+        subjects = sorted({entry.subject for entry in self._entries}, key=str.lower)
+        self._subject_filter.blockSignals(True)
+        self._subject_filter.clear()
+        self._subject_filter.addItem(_ALL_SUBJECTS)
+        for subject in subjects:
+            self._subject_filter.addItem(subject)
+            self._subject_filter.setItemData(
+                self._subject_filter.count() - 1, subject, Qt.ItemDataRole.ToolTipRole
+            )
+        index = self._subject_filter.findText(previous)
+        self._subject_filter.setCurrentIndex(max(index, 0))
+        self._subject_filter.blockSignals(False)
+
     def _apply_filters(self) -> None:
         query = self._search_input.text().strip().lower()
         status_filter = self._status_filter.currentText()
+        subject = self._subject_filter.currentText()
+        any_subject = self._subject_filter.currentIndex() <= 0 or subject == _ALL_SUBJECTS
 
-        self._filtered_entries = [
+        scoped = [
             entry
             for entry in self._entries
-            if _matches_status_filter(entry.status, status_filter)
-            and _matches_search(query, entry)
+            if (any_subject or entry.subject == subject) and _matches_search(query, entry)
+        ]
+        self._update_pill_counts(scoped)
+        self._filtered_entries = [
+            entry for entry in scoped if _matches_status_filter(entry.status, status_filter)
         ]
 
         self._list.blockSignals(True)
         self._list.clear()
         for entry in self._filtered_entries:
             dot = _BUCKET_DOTS[_status_bucket(entry.status)]
-            label = f"{dot}  {entry.subject}\n{entry.title} · {entry.deadline}"
-            self._list.addItem(QListWidgetItem(label))
+            label = f"{dot}  {entry.title}\n{entry.subject} · {_deadline_caption(entry)}"
+            item = QListWidgetItem(label)
+            item.setToolTip(f"{entry.subject}\n{entry.title}")
+            if _is_overdue(entry):
+                item.setForeground(_OVERDUE_BRUSH)
+            elif _status_bucket(entry.status) != "active":
+                item.setForeground(_MUTED_BRUSH)
+            self._list.addItem(item)
         self._list.blockSignals(False)
 
         if self._filtered_entries:
@@ -656,6 +735,11 @@ class HomeworkView(QWidget):
             self._show_entry(self._filtered_entries[0])
         else:
             self._clear_details()
+
+    def _update_pill_counts(self, entries: Sequence[HomeworkEntry]) -> None:
+        for label, pill in self._filter_pills.items():
+            count = sum(1 for entry in entries if _matches_status_filter(entry.status, label))
+            pill.setText(f"{label}  {count}")
 
     def _on_selection_changed(self, row: int) -> None:
         if 0 <= row < len(self._filtered_entries):
@@ -703,10 +787,16 @@ class HomeworkView(QWidget):
         self._feedback_card.setVisible(has_grade or has_comment)
 
         self._description_view.setPlainText(entry.description)
+
+        has_submission = bool(entry.submitted_answer.strip() or entry.submitted_filename.strip())
+        self._submission_file.setText(entry.submitted_filename)
+        self._submission_file.setVisible(bool(entry.submitted_filename.strip()))
+        self._submission_text.setText(entry.submitted_answer)
+        self._submission_text.setVisible(bool(entry.submitted_answer.strip()))
+        self._submission_card.setVisible(bucket != "active" and has_submission)
+
         self._apply_draft_to_composer(entry.assignment_id)
-        self._reset_uniqueness_indicator()
-        self._check_uniqueness_btn.setEnabled(True)
-        self._submit_btn.setEnabled(True)
+        self._refresh_submit_state()
         self._composer_panel.setVisible(bucket == "active")
 
     def _apply_draft_to_composer(self, assignment_id: str) -> None:
@@ -721,6 +811,11 @@ class HomeworkView(QWidget):
             self._draft_status_label.setVisible(has_draft)
         finally:
             self._loading_draft = False
+        self._refresh_submit_state()
+
+    def _refresh_submit_state(self) -> None:
+        has_content = bool(self._comment_edit.toPlainText().strip() or self._selected_file_path)
+        self._submit_btn.setEnabled(self.selected_entry() is not None and has_content)
 
     def _on_draft_edited(self) -> None:
         if self._loading_draft or not self._active_assignment_id:
@@ -779,6 +874,7 @@ class HomeworkView(QWidget):
         self._detail_grade.clear()
         self._detail_teacher_comment.clear()
         self._feedback_card.hide()
+        self._submission_card.hide()
         self._description_view.clear()
         self._loading_draft = True
         try:
@@ -788,45 +884,13 @@ class HomeworkView(QWidget):
             self._draft_status_label.hide()
         finally:
             self._loading_draft = False
-        self._reset_uniqueness_indicator()
-        self._check_uniqueness_btn.setEnabled(False)
         self._submit_btn.setEnabled(False)
         self._composer_panel.show()
-
-    def _reset_uniqueness_indicator(self) -> None:
-        self._uniqueness_bar.setValue(0)
-        self._uniqueness_bar.hide()
-        self._uniqueness_label.setText("")
-        self._uniqueness_label.hide()
 
     def _choose_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Выберите файл решения")
         if path:
             self.set_selected_file(path)
-
-    def _check_uniqueness(self) -> None:
-        text = self._comment_edit.toPlainText().strip()
-        if not text:
-            self._uniqueness_bar.hide()
-            self._uniqueness_label.setText("Введите текст решения для проверки уникальности.")
-            self._uniqueness_label.show()
-            return
-
-        if not self._peer_texts:
-            self._uniqueness_bar.setValue(100)
-            self._uniqueness_bar.show()
-            self._uniqueness_label.setText("Локальная проверка: совпадений не найдено (100% уникально).")
-            self._uniqueness_label.show()
-            return
-
-        score, _ = highest_similarity(text, self._peer_texts)
-        uniqueness_pct = max(0, round((1.0 - score) * 100))
-        self._uniqueness_bar.setValue(uniqueness_pct)
-        self._uniqueness_bar.show()
-        self._uniqueness_label.setText(
-            f"Уникальность: {uniqueness_pct}% (макс. совпадение {round(score * 100)}%)."
-        )
-        self._uniqueness_label.show()
 
     def _on_submit(self) -> None:
         entry = self.selected_entry()
@@ -835,9 +899,6 @@ class HomeworkView(QWidget):
 
         comment = self._comment_edit.toPlainText().strip()
         if not comment and not self._selected_file_path:
-            self._uniqueness_bar.hide()
-            self._uniqueness_label.setText("Добавьте текст ответа или прикрепите файл перед отправкой.")
-            self._uniqueness_label.show()
             return
 
         allow_overwrite = False

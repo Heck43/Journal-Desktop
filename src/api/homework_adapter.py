@@ -173,6 +173,14 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
     teacher_comment_raw = _get_field(nested_comment, "text_comment") if stud is not None else None
     teacher_comment = str(teacher_comment_raw).strip() if teacher_comment_raw else ""
 
+    submitted_answer = ""
+    submitted_filename = ""
+    if stud is not None:
+        answer_raw = _get_field(stud, "stud_answer") or _get_field(stud, "comment")
+        if answer_raw:
+            submitted_answer = _URL_PATTERN.sub("[приватная ссылка скрыта]", str(answer_raw)).strip()
+        submitted_filename = str(_get_field(stud, "filename") or "").strip()
+
     return DiaryAssignment(
         subject=str(subject).strip(),
         title=str(title).strip(),
@@ -182,6 +190,8 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
         status=status,
         grade=grade,
         teacher_comment=teacher_comment,
+        submitted_answer=submitted_answer,
+        submitted_filename=submitted_filename,
         has_existing_submission=has_existing_submission,
         attachments=attachments,
     )

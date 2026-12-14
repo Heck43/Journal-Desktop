@@ -472,17 +472,6 @@ QProgressBar#masteryBar::chunk {{
     border-radius: 3px;
 }}
 
-QProgressBar#uniquenessBar {{
-    background-color: {tokens.surface_alt_bg};
-    border-radius: 3px;
-    height: 6px;
-}}
-
-QProgressBar#uniquenessBar::chunk {{
-    background-color: {tokens.success_fg};
-    border-radius: 3px;
-}}
-
 QPushButton#scheduleModeBtn {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};

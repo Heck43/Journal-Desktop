@@ -314,7 +314,7 @@ def test_homework_view_displays_subject_and_fuzzy_searches_middle_words() -> Non
 
     first_item = view._list.item(0)
     assert first_item is not None
-    assert first_item.text().startswith("●  Основы философии\n")
+    assert first_item.text().startswith("●  Эссе\nОсновы философии")
 
     # Middle substring match
     view._search_input.setText("философии")

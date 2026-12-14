@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 63,
+    "files": 61,
     "edges": 14,
     "entry_points": 10
   },
@@ -456,22 +456,6 @@
       "is_entry": false,
       "used_by": []
     },
-    "src/core/uniqueness.py": {
-      "role": "python-module",
-      "symbols": [
-        "def tokens",
-        "def shingles",
-        "def similarity",
-        "def highest_similarity"
-      ],
-      "depends_on": [],
-      "external_deps": [
-        "collections",
-        "re"
-      ],
-      "is_entry": false,
-      "used_by": []
-    },
     "src/services/__init__.py": {
       "role": "python-module",
       "symbols": [],
@@ -719,6 +703,7 @@
         "pathlib",
         "services",
         "storage",
+        "time",
         "typing",
         "ui"
       ],
@@ -732,6 +717,10 @@
         "def _matches_status_filter",
         "def _matches_search",
         "def _status_bucket",
+        "def _parse_deadline",
+        "def _is_overdue",
+        "def _deadline_caption",
+        "def _sort_key",
         "def _repolish",
         "class HomeworkView"
       ],
@@ -740,8 +729,8 @@
         "PySide6",
         "__future__",
         "collections",
-        "core",
         "dataclasses",
+        "datetime",
         "difflib",
         "typing"
       ],
@@ -1017,11 +1006,12 @@
         "def _sample_entries",
         "def test_homework_view_states_and_source_badge",
         "def test_homework_master_detail_and_filtering",
-        "def test_homework_uniqueness_check",
         "def test_homework_submit_and_overwrite_confirmation",
         "def test_homework_filter_pills_exclusivity_sync_and_list_filtering",
         "def test_homework_inspector_status_badge_and_feedback_card_visibility",
-        "def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch",
+        "def test_homework_submit_disabled_until_file_or_comment",
+        "def test_homework_subject_filter_and_pill_counts",
+        "def test_homework_submitted_entry_shows_own_submission",
         "def test_login_dialog_error_display_and_mode_switch",
         "def test_login_dialog_validation_loading_and_signals"
       ],
@@ -1071,7 +1061,9 @@
         "def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day",
         "def test_schedule_view_week_mode_columns_and_period_navigation",
         "def test_schedule_service_get_range_uses_cache_for_past_days_and_reports_failures",
-        "def test_controller_demo_mode_fills_month_and_week_views"
+        "def test_controller_demo_mode_fills_month_and_week_views",
+        "def test_schedule_view_merges_periods_so_switching_week_and_month_never_reloads",
+        "def test_controller_keeps_online_badge_when_revisiting_fresh_day"
       ],
       "depends_on": [],
       "external_deps": [
@@ -1157,20 +1149,6 @@
         "os",
         "pytest",
         "ui"
-      ],
-      "is_entry": false,
-      "used_by": []
-    },
-    "tests/test_uniqueness.py": {
-      "role": "python-module",
-      "symbols": [
-        "def test_exact_duplicate_scores_one",
-        "def test_unrelated_answers_have_low_similarity",
-        "def test_highest_similarity_returns_matching_answer"
-      ],
-      "depends_on": [],
-      "external_deps": [
-        "core"
       ],
       "is_entry": false,
       "used_by": []

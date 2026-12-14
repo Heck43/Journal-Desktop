@@ -55,6 +55,8 @@ class DiaryAssignment(BaseModel):
     status: str = "Активно"
     grade: str = ""
     teacher_comment: str = ""
+    submitted_answer: str = ""
+    submitted_filename: str = ""
     has_existing_submission: bool = False
     attachments: list[DiaryAttachment] = Field(default_factory=list)
 

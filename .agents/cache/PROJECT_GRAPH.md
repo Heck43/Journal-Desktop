@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 63
+- **Files indexed:** 61
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -142,10 +142,6 @@ flowchart LR
 - **Symbols:** `class AttachmentAnalysis`, `class _HTMLTextParser`, `def safe_filename`, `def sha256_bytes`, `def attachment_storage_path`, `def resolve_storage_path`, `def guess_content_type`, `def _decode_text`, `def _trim_text`, `def _validate_office_archive`, `def _extract_pdf`, `def _extract_docx`, `def _extract_pptx`, `def _extract_xlsx`, `def _safe_archive_text`
 - **External:** `__future__`, `core`, `dataclasses`, `docx`, `hashlib`, `html`, `io`, `mimetypes`, `openpyxl`, `pathlib`, `pptx`, `pypdf`, `re`, `zipfile`
 
-### `src/core/uniqueness.py` (python-module)
-- **Symbols:** `def tokens`, `def shingles`, `def similarity`, `def highest_similarity`
-- **External:** `collections`, `re`
-
 ### `src/services/__init__.py` (python-module)
 - **External:** `services`
 
@@ -192,11 +188,11 @@ flowchart LR
 
 ### `src/ui/controller.py` (python-module)
 - **Symbols:** `def default_vault_path`, `def default_attachments_dir`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
-- **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `typing`, `ui`
+- **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `time`, `typing`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
-- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _repolish`, `class HomeworkView`
-- **External:** `PySide6`, `__future__`, `collections`, `core`, `dataclasses`, `difflib`, `typing`
+- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _deadline_caption`, `def _sort_key`, `def _repolish`, `class HomeworkView`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `difflib`, `typing`
 
 ### `src/ui/login_dialog.py` (python-module)
 - **Symbols:** `class LoginDialog`
@@ -247,7 +243,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_homework_view.py` (python-module)
-- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_uniqueness_check`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_composer_uniqueness_bar_updates_and_resets_on_switch`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_submit_disabled_until_file_or_comment`, `def test_homework_subject_filter_and_pill_counts`, `def test_homework_submitted_entry_shows_own_submission`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_progress_view.py` (python-module)
@@ -255,7 +251,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_schedule_modes.py` (python-module)
-- **Symbols:** `def _qapp`, `def _entry`, `def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day`, `def test_schedule_view_week_mode_columns_and_period_navigation`, `def test_schedule_service_get_range_uses_cache_for_past_days_and_reports_failures`, `def test_controller_demo_mode_fills_month_and_week_views`
+- **Symbols:** `def _qapp`, `def _entry`, `def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day`, `def test_schedule_view_week_mode_columns_and_period_navigation`, `def test_schedule_service_get_range_uses_cache_for_past_days_and_reports_failures`, `def test_controller_demo_mode_fills_month_and_week_views`, `def test_schedule_view_merges_periods_so_switching_week_and_month_never_reloads`, `def test_controller_keeps_online_badge_when_revisiting_fresh_day`
 - **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_secrets.py` (python-module)
@@ -269,10 +265,6 @@ flowchart LR
 ### `tests/test_ui_smoke.py` (python-module)
 - **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`, `def test_linear_dark_theme_tokens_and_stylesheet`, `def test_main_window_rail_top_bar_avatar_and_refresh`, `def test_command_palette_filtering_navigation_execution_and_empty_noop`, `def test_f5_shortcut_refreshes_only_active_view`
 - **External:** `PySide6`, `__future__`, `asyncio`, `collections`, `os`, `pytest`, `ui`
-
-### `tests/test_uniqueness.py` (python-module)
-- **Symbols:** `def test_exact_duplicate_scores_one`, `def test_unrelated_answers_have_low_similarity`, `def test_highest_similarity_returns_matching_answer`
-- **External:** `core`
 
 ### `tests/test_vault.py` (python-module)
 - **Symbols:** `def _read_vault_json`, `def _write_vault_json`, `def test_vault_create_lock_unlock_save_load_lifecycle`, `def test_vault_wrong_master_password_raises_decryption_error`, `def test_vault_corrupted_ciphertext_or_auth_tag_mismatch`, `def test_vault_tampered_version_and_kdf_params`, `def test_vault_atomic_write_preserves_existing_file_on_failure`, `def test_vault_logs_and_exceptions_never_leak_secrets`
