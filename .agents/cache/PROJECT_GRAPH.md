@@ -203,8 +203,8 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `typing`, `ui`
 
 ### `src/ui/progress_view.py` (python-module)
-- **Symbols:** `class ProgressEntry`, `def _parse_grades`, `def _is_absent`, `def _repolish`, `class _ElidedLabel`, `class ProgressView`
-- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `math`, `re`, `typing`
+- **Symbols:** `class ProgressEntry`, `class _SubjectStats`, `def _parse_grades`, `def _is_absent`, `def _format_date`, `def _grade_color`, `def _plural`, `def _repolish`, `class ProgressView`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `math`, `re`, `typing`
 
 ### `src/ui/schedule_view.py` (python-module)
 - **Symbols:** `class ScheduleEntry`, `def _repolish`, `def _format_time_span`, `def _lesson_count_label`, `class ScheduleView`
@@ -247,7 +247,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_progress_view.py` (python-module)
-- **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_live_search_and_filter`, `def test_schedule_view_date_navigation`, `def test_schedule_view_week_toolbar_strip_and_week_crossing`, `def test_schedule_view_two_column_timeline_and_day_summary`, `def test_progress_view_subject_mastery_panel_ranking_and_scaling`, `def test_progress_view_subject_mastery_panel_hides_without_grades_or_on_empty_error`
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_progress_view_states_and_source_badge`, `def test_progress_view_summary_stats_and_table`, `def test_progress_view_subject_selection_scopes_journal_and_metrics`, `def test_progress_view_subject_search_and_mode_pills`, `def test_schedule_view_date_navigation`, `def test_schedule_view_week_toolbar_strip_and_week_crossing`, `def test_schedule_view_two_column_timeline_and_day_summary`, `def test_progress_view_subject_rows_show_all_subjects_and_scale`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_schedule_modes.py` (python-module)

@@ -420,10 +420,11 @@ QPushButton#filterPill[active="true"] {{
     font-weight: 600;
 }}
 
-QListWidget#hwList {{
+QListWidget#hwList, QListWidget#subjectList {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
     border-radius: 8px;
+    color: {tokens.text_primary};
     outline: 0;
     padding: 4px;
 }}
@@ -432,13 +433,21 @@ QListWidget#hwList::item {{
     padding: 10px 12px;
     border-radius: 6px;
     border-bottom: 1px solid {tokens.border};
-    color: {tokens.text_secondary};
     margin-bottom: 2px;
 }}
 
-QListWidget#hwList::item:selected {{
+QListWidget#subjectList::item {{
+    border-radius: 6px;
+    border-bottom: 1px solid {tokens.border};
+    margin-bottom: 2px;
+}}
+
+QListWidget#hwList::item:selected, QListWidget#subjectList::item:selected {{
     background-color: {tokens.accent_soft};
-    color: {tokens.text_primary};
+}}
+
+QListWidget#subjectList::item:hover:!selected {{
+    background-color: {tokens.surface_alt_bg};
 }}
 
 QListWidget#hwList::item:hover:!selected {{
@@ -683,6 +692,7 @@ QTableWidget {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
     border-radius: 8px;
+    color: {tokens.text_primary};
     gridline-color: transparent;
     outline: 0;
     selection-background-color: {tokens.accent_soft};
@@ -690,14 +700,12 @@ QTableWidget {{
 }}
 
 QTableWidget::item {{
-    padding: 8px 12px;
+    padding: 0px 12px;
     border-bottom: 1px solid {tokens.border};
-    color: {tokens.text_primary};
 }}
 
 QTableWidget::item:selected {{
     background-color: {tokens.accent_soft};
-    color: {tokens.text_primary};
 }}
 
 QHeaderView::section {{

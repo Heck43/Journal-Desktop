@@ -73,6 +73,8 @@ def _visit_to_entry(record: VisitRecord) -> ProgressEntry:
         attendance = "—"
     elif record.status_was == 1:
         attendance = "Присутствовал"
+    elif record.status_was == 2:
+        attendance = "Опоздал"
     else:
         attendance = "Пропуск"
     return ProgressEntry(

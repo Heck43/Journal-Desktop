@@ -94,53 +94,86 @@ def test_progress_view_states_and_source_badge(qapp: QApplication) -> None:
 
 def test_progress_view_summary_stats_and_table(qapp: QApplication) -> None:
     view = ProgressView()
-    entries = _sample_entries()
-    view.set_entries(entries, source="online", updated_at="12:30")
+    view.set_entries(_sample_entries(), source="online", updated_at="12:30")
 
     assert view.state() == "data"
-    assert view.source_status() == "online"
     assert view._source_badge.text() == "Онлайн"
     assert view._updated_label.text() == "Обновлено: 12:30"
+    assert view.selected_subject() is None
     assert view.table().rowCount() == 4
-    assert view.table().item(0, 1).text() == "Python"
-    assert view.table().item(1, 4).text() == "4"
+    # Newest first, dates formatted for humans.
+    assert view.table().item(0, 0).text() == "04.09.2026"
+    assert view.table().item(0, 1).text() == "Алгоритмы"
+    assert view.table().item(2, 2).text() == "4"
 
-    # Grades: 5 and 4 -> avg 4.50; attendance: 3 attended out of 4 -> 75%; total: 4
+    # Grades 5 and 4 -> 4.50; 1 absence out of 4 marked lessons -> 75%.
     assert view._avg_grade_label.text() == "4.50"
     assert view._attendance_label.text() == "75%"
     assert view._attendance_bar.value() == 75
-    assert view._total_lessons_label.text() == "4"
+    assert view._attendance_hint.text() == "был на 3 из 4 пар"
+    assert view._absences_label.text() == "1"
 
     view.set_entries([], source="online")
     assert view.state() == "empty"
     assert view._avg_grade_label.text() == "—"
     assert view._attendance_label.text() == "—"
     assert view._attendance_bar.value() == 0
-    assert view._total_lessons_label.text() == "0"
+    assert view._absences_label.text() == "0"
+    assert view.subject_list().count() == 0
     view.close()
 
 
-def test_progress_view_live_search_and_filter(qapp: QApplication) -> None:
+def test_progress_view_subject_selection_scopes_journal_and_metrics(qapp: QApplication) -> None:
     view = ProgressView()
     view.set_entries(_sample_entries(), source="online")
 
-    view._search_input.setText("python")
+    # "All subjects" row + 3 subjects in alphabetical order.
+    assert view._visible_subjects == [None, "Python", "Алгоритмы", "Базы данных"]
+
+    view.select_subject("Python")
+    assert view._journal_title.text() == "Python"
+    assert view._journal_teacher.text() == "Преподаватель: Иванов И.И."
+    assert view.table().isColumnHidden(1)
     assert view.table().rowCount() == 2
+    assert view._avg_grade_label.text() == "5.00"
+    assert view._attendance_label.text() == "50%"
 
-    view._filter_combo.setCurrentText("С оценкой")
+    # Subject selection survives a data refresh.
+    view.set_entries(_sample_entries(), source="cache")
+    assert view.selected_subject() == "Python"
+
+    view.select_subject(None)
+    assert not view.table().isColumnHidden(1)
+    assert view.table().rowCount() == 4
+    view.close()
+
+
+def test_progress_view_subject_search_and_mode_pills(qapp: QApplication) -> None:
+    view = ProgressView()
+    view.set_entries(_sample_entries(), source="online")
+
+    view._search_input.setText("pyth")
+    assert view._visible_subjects == ["Python"]
+    assert view.selected_subject() == "Python"
+
+    pills = {p.text().rsplit(" ", 1)[0].strip(): p for p in view.findChildren(QPushButton, "filterPill")}
+    assert pills["Все"].text().endswith("2")
+    assert pills["С оценкой"].text().endswith("1")
+    assert pills["Пропуски"].text().endswith("1")
+
+    pills["С оценкой"].click()
     assert view.table().rowCount() == 1
-    assert view.table().item(0, 4).text() == "5"
+    assert view.table().item(0, 2).text() == "5"
 
-    view._search_input.clear()
-    assert view.table().rowCount() == 2
-
-    view._filter_combo.setCurrentText("Пропуски")
+    pills["Пропуски"].click()
     assert view.table().rowCount() == 1
-    assert view.table().item(0, 0).text() == "2026-09-03"
     assert view.table().item(0, 3).text() == "Пропуск"
 
-    view._filter_combo.setCurrentText("Все")
-    assert view.table().rowCount() == 4
+    view._search_input.clear()
+    assert view._visible_subjects[0] is None
+    assert view.selected_subject() == "Python"
+    pills["Все"].click()
+    assert view.table().rowCount() == 2
     view.close()
 
 
@@ -356,101 +389,45 @@ def test_schedule_view_two_column_timeline_and_day_summary(qapp: QApplication) -
     view.close()
 
 
-def test_progress_view_subject_mastery_panel_ranking_and_scaling(qapp: QApplication) -> None:
+def test_progress_view_subject_rows_show_all_subjects_and_scale(qapp: QApplication) -> None:
     view = ProgressView()
-    panel = view.findChild(QFrame, "subjectMasteryPanel")
-    assert panel is not None
-
-    # 8 graded subjects (all <= 5.0 -> 5-point scale), panel must cap at top 6
-    entries_5pt = [
+    entries = [
         ProgressEntry(date="2026-09-01", subject="Python", grade="5"),
         ProgressEntry(date="2026-09-02", subject="Python", grade="4"),
         ProgressEntry(date="2026-09-03", subject="Python", grade="5"),
         ProgressEntry(date="2026-09-04", subject="Алгоритмы", grade="5, 3"),
-        ProgressEntry(date="2026-09-05", subject="Базы данных", grade="4.5"),
-        ProgressEntry(date="2026-09-06", subject="Базы данных", grade="4,5"),
-        ProgressEntry(date="2026-09-07", subject="Физика", grade="5"),
-        ProgressEntry(date="2026-09-08", subject="Сети", grade="4"),
-        ProgressEntry(date="2026-09-09", subject="Математика", grade="5"),
-        ProgressEntry(date="2026-09-10", subject="Дизайн", grade="3"),
-        ProgressEntry(date="2026-09-11", subject="Веб", grade="4"),
+        ProgressEntry(date="2026-09-05", subject="Базы данных", grade="4,5"),
+        ProgressEntry(date="2026-09-06", subject="Физкультура", attendance="Пропуск"),
+    ] + [ProgressEntry(date="2026-09-07", subject=f"Предмет {i}", grade="4") for i in range(6)]
+    view.set_entries(entries, source="online")
+
+    # Every subject is listed (no top-6 cap), including ones without grades.
+    assert view.subject_list().count() == 1 + 10
+    rows = [view.subject_list().itemWidget(view.subject_list().item(i)) for i in range(4)]
+    assert [r.findChild(QLabel, "masterySubject").text() for r in rows] == [
+        "Все предметы",
+        "Python",
+        "Алгоритмы",
+        "Базы данных",
     ]
-    view.set_entries(entries_5pt, source="online")
-
-    assert not panel.isHidden()
-    assert view._mastery_rows_layout.count() == 6
-    rows = [view._mastery_rows_layout.itemAt(i).widget() for i in range(6)]
-
-    subjects = [r.findChild(QLabel, "masterySubject").text() for r in rows]
-    averages = [r.findChild(QLabel, "masteryValue").text() for r in rows]
-    counts = [r.findChild(QLabel, "mutedText").text() for r in rows]
+    assert [r.findChild(QLabel, "masteryValue").text() for r in rows[1:]] == ["4.7", "4.0", "4.5"]
     bars = [r.findChild(QProgressBar, "masteryBar") for r in rows]
-
-    assert subjects == ["Python", "Алгоритмы", "Базы данных", "Веб", "Дизайн", "Математика"]
-    assert averages == ["4.7", "4.0", "4.5", "4.0", "3.0", "5.0"]
-    assert counts == ["3 оц.", "2 оц.", "2 оц.", "1 оц.", "1 оц.", "1 оц."]
     assert all(bar.maximum() == 50 for bar in bars)
-    assert [bar.value() for bar in bars] == [47, 40, 45, 40, 30, 50]
 
-    # 12-point scale activates as soon as any grade exceeds 5.0
-    entries_12pt = [
-        ProgressEntry(date="2026-09-12", subject="Python", grade="10"),
-        ProgressEntry(date="2026-09-13", subject="Python", grade="12"),
-        ProgressEntry(date="2026-09-14", subject="Сети", grade="6"),
-    ]
-    view.set_entries(entries_12pt, source="online")
-    qapp.processEvents()
+    physed_row = view._visible_subjects.index("Физкультура")
+    physed = view.subject_list().itemWidget(view.subject_list().item(physed_row))
+    assert physed.findChild(QLabel, "masteryValue").text() == "—"
+    assert physed.findChild(QLabel, "mutedText").text() == "0 оценок · 1 пропуск"
 
-    assert not panel.isHidden()
-    assert view._mastery_rows_layout.count() == 2
-    rows_12 = [view._mastery_rows_layout.itemAt(i).widget() for i in range(2)]
-    bars_12 = [r.findChild(QProgressBar, "masteryBar") for r in rows_12]
-
-    assert [r.findChild(QLabel, "masterySubject").text() for r in rows_12] == ["Python", "Сети"]
-    assert [r.findChild(QLabel, "masteryValue").text() for r in rows_12] == ["11.0", "6.0"]
-    assert all(bar.maximum() == 120 for bar in bars_12)
-    assert [bar.value() for bar in bars_12] == [110, 60]
-    view.close()
-
-
-def test_progress_view_subject_mastery_panel_hides_without_grades_or_on_empty_error(
-    qapp: QApplication,
-) -> None:
-    view = ProgressView()
-    panel = view.findChild(QFrame, "subjectMasteryPanel")
-    assert panel is not None
-
-    # Initial empty state hides panel
-    assert panel.isHidden()
-    assert view._mastery_rows_layout.count() == 0
-
-    # Entries with no numeric grades keep panel hidden even in data state
     view.set_entries(
         [
-            ProgressEntry(date="2026-09-01", subject="Python", attendance="Присутствовал", grade=""),
-            ProgressEntry(date="2026-09-02", subject="Сети", attendance="Присутствовал", grade="—"),
-            ProgressEntry(date="2026-09-03", subject="Веб", attendance="Пропуск", grade="зачет"),
+            ProgressEntry(date="2026-09-12", subject="Python", grade="10"),
+            ProgressEntry(date="2026-09-13", subject="Python", grade="12"),
         ],
         source="online",
     )
-    assert view.state() == "data"
-    assert panel.isHidden()
-    assert view._mastery_rows_layout.count() == 0
-
-    # Numeric grade shows panel, then set_empty hides and clears it
-    view.set_entries([ProgressEntry(date="2026-09-04", subject="Python", grade="5")], source="online")
-    assert not panel.isHidden()
-    assert view._mastery_rows_layout.count() == 1
-
-    view.set_empty()
-    assert panel.isHidden()
-    assert view._mastery_rows_layout.count() == 0
-
-    # Numeric grade shows panel again, then set_error hides and clears it
-    view.set_entries([ProgressEntry(date="2026-09-04", subject="Python", grade="5")], source="online")
-    assert not panel.isHidden()
-
-    view.set_error("Ошибка сети")
-    assert panel.isHidden()
-    assert view._mastery_rows_layout.count() == 0
+    python_row = view.subject_list().itemWidget(view.subject_list().item(1))
+    assert python_row.findChild(QLabel, "masteryValue").text() == "11.0"
+    assert python_row.findChild(QProgressBar, "masteryBar").maximum() == 120
+    assert view._avg_grade_hint.text() == "2 оценки, шкала 12"
     view.close()
