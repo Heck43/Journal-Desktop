@@ -159,7 +159,12 @@ def test_controller_demo_mode_populates_views_and_profile(
 ) -> None:
     vault = EncryptedCredentialsVault(tmp_path / "vault.enc", kdf_params=FAST_KDF)
     window = MainWindow()
-    controller = AppController(window, vault=vault, client=_make_mock_client())
+    controller = AppController(
+        window,
+        vault=vault,
+        cache=LocalCacheStore(tmp_path / "cache.db"),
+        client=_make_mock_client(),
+    )
 
     dlg = controller.open_login_dialog()
     assert dlg.mode() == "login"
@@ -194,7 +199,12 @@ def test_controller_vault_unlock_error_and_success(
     vault.lock()
 
     window = MainWindow()
-    controller = AppController(window, vault=vault, client=_make_mock_client())
+    controller = AppController(
+        window,
+        vault=vault,
+        cache=LocalCacheStore(tmp_path / "cache.db"),
+        client=_make_mock_client(),
+    )
 
     dlg = controller.open_login_dialog()
     assert dlg.mode() == "unlock"
@@ -225,7 +235,10 @@ def test_controller_login_error_and_success(
     vault = EncryptedCredentialsVault(tmp_path / "vault.enc", kdf_params=FAST_KDF)
     window = MainWindow()
     failing_controller = AppController(
-        window, vault=vault, client=_make_mock_client(fail_auth=True)
+        window,
+        vault=vault,
+        cache=LocalCacheStore(tmp_path / "cache_fail.db"),
+        client=_make_mock_client(fail_auth=True),
     )
 
     dlg = failing_controller.open_login_dialog()
@@ -238,7 +251,10 @@ def test_controller_login_error_and_success(
 
     ok_window = MainWindow()
     ok_controller = AppController(
-        ok_window, vault=vault, client=_make_mock_client(fail_auth=False)
+        ok_window,
+        vault=vault,
+        cache=LocalCacheStore(tmp_path / "cache_ok.db"),
+        client=_make_mock_client(fail_auth=False),
     )
     ok_dlg = ok_controller.open_login_dialog()
     ok_dlg._username_input.setText("student1")
@@ -256,7 +272,12 @@ def test_controller_hides_unlock_toggle_and_handles_missing_vault(
 ) -> None:
     window = MainWindow()
     vault = EncryptedCredentialsVault(tmp_path / "missing_vault.enc")
-    controller = AppController(window, vault=vault, client=_make_mock_client())
+    controller = AppController(
+        window,
+        vault=vault,
+        cache=LocalCacheStore(tmp_path / "cache.db"),
+        client=_make_mock_client(),
+    )
 
     dlg = controller.open_login_dialog()
     assert dlg.mode() == "login"

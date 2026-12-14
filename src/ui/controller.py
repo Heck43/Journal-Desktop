@@ -495,13 +495,14 @@ class AppController(QObject):
 
         target_date = date_str or self._selected_schedule_date()
         cached = self._schedule_service.get_cached_schedule(target_date)
+        is_fresh = self._auth_service.is_authenticated and self._is_fresh(target_date)
         if cached is not None:
-            self._show_cached_day(view, cached)
+            self._show_cached_day(view, cached, source="online" if is_fresh else "cache")
         if not self._auth_service.is_authenticated:
             if cached is None:
                 view.set_error("Требуется авторизация для загрузки расписания.")
             return
-        if cached is not None and not force and self._is_fresh(target_date):
+        if cached is not None and not force and is_fresh:
             return
         if cached is None:
             view.set_loading("Загрузка расписания...")
@@ -530,10 +531,15 @@ class AppController(QObject):
         self._run_async(task, on_result=on_success, on_error=on_error)
 
     @staticmethod
-    def _show_cached_day(view: Any, cached: ScheduleResult) -> None:
+    def _show_cached_day(
+        view: Any,
+        cached: ScheduleResult,
+        *,
+        source: SourceStatus = "cache",
+    ) -> None:
         entries = [_lesson_to_entry(lesson) for lesson in cached.lessons]
         updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
-        view.set_schedule(entries, source="cache", updated_at=updated_at)
+        view.set_schedule(entries, source=source, updated_at=updated_at)
 
     def _is_fresh(self, *date_strs: str) -> bool:
         now = time.monotonic()
@@ -554,6 +560,8 @@ class AppController(QObject):
             if (result := self._schedule_service.get_cached_schedule(d)) is not None
         }
         covered = view.has_period(dates)
+        is_fresh = self._auth_service.is_authenticated and self._is_fresh(*fetch_dates)
+        period_source: SourceStatus = "online" if is_fresh else "cache"
         if not covered and len(cached_days) == len(fetch_dates):
             entries = {
                 d: [_lesson_to_entry(lesson) for lesson in cached_days[d].lessons]
@@ -561,7 +569,7 @@ class AppController(QObject):
                 else []
                 for d in dates
             }
-            view.set_period(entries, source="cache")
+            view.set_period(entries, source=period_source)
             covered = True
 
         if not self._auth_service.is_authenticated:
@@ -578,7 +586,10 @@ class AppController(QObject):
                     view.set_error("Требуется авторизация для загрузки расписания.")
             return
 
-        if covered and not force and self._is_fresh(*fetch_dates):
+        if covered and not force and is_fresh:
+            latest = max((c.fetched_at for c in cached_days.values()), default=None)
+            updated_at = latest.astimezone().strftime("%H:%M") if latest is not None else None
+            view.set_source_status("online", updated_at)
             return
         if not covered:
             view.set_loading("Загрузка расписания периода...")

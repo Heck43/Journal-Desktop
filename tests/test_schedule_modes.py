@@ -190,3 +190,53 @@ def test_schedule_view_merges_periods_so_switching_week_and_month_never_reloads(
     assert view.has_period(view.visible_dates())
     assert view._content_stack.currentWidget() is view._period_page
     view.close()
+
+
+def test_controller_keeps_online_badge_when_revisiting_fresh_day(tmp_path: Path) -> None:
+    _qapp()
+    window = MainWindow()
+    cache = LocalCacheStore(tmp_path / "journal.db")
+    target_date = window.schedule_view().selected_date()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/schedule/operations/get-by-date"):
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "date": target_date,
+                        "lesson": 1,
+                        "started_at": "09:00",
+                        "finished_at": "10:30",
+                        "subject_name": "Python",
+                    }
+                ],
+            )
+        return httpx.Response(200, json=[])
+
+    client = JournalApiClient(transport=httpx.MockTransport(handler))
+    client.set_token("tok-online")
+    controller = AppController(
+        window,
+        vault=EncryptedCredentialsVault(tmp_path / "vault.enc"),
+        cache=cache,
+        client=client,
+    )
+    controller._mark_fresh([target_date])
+    cache.put(
+        "schedule",
+        target_date,
+        [
+            {
+                "date": target_date,
+                "lesson": 1,
+                "started_at": "09:00",
+                "finished_at": "10:30",
+                "subject_name": "Python",
+            }
+        ],
+    )
+
+    controller.refresh_schedule(target_date)
+    assert window.schedule_view().source_status() == "online"
+    window.close()
