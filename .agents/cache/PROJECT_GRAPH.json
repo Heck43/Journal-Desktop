@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
   "stats": {
-    "files": 61,
+    "files": 63,
     "edges": 14,
     "entry_points": 10
   },
@@ -732,7 +732,8 @@
         "dataclasses",
         "datetime",
         "difflib",
-        "typing"
+        "typing",
+        "ui"
       ],
       "is_entry": false,
       "used_by": []
@@ -770,14 +771,32 @@
       "is_entry": false,
       "used_by": []
     },
+    "src/ui/motion.py": {
+      "role": "python-module",
+      "symbols": [
+        "class SmoothScroller",
+        "def install_smooth_scroll",
+        "class StackFadeTransition"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
     "src/ui/progress_view.py": {
       "role": "python-module",
       "symbols": [
         "class ProgressEntry",
+        "class _SubjectStats",
         "def _parse_grades",
         "def _is_absent",
+        "def _format_date",
+        "def _grade_color",
+        "def _plural",
         "def _repolish",
-        "class _ElidedLabel",
         "class ProgressView"
       ],
       "depends_on": [],
@@ -786,9 +805,11 @@
         "__future__",
         "collections",
         "dataclasses",
+        "datetime",
         "math",
         "re",
-        "typing"
+        "typing",
+        "ui"
       ],
       "is_entry": false,
       "used_by": []
@@ -809,7 +830,8 @@
         "collections",
         "dataclasses",
         "re",
-        "typing"
+        "typing",
+        "ui"
       ],
       "is_entry": false,
       "used_by": []
@@ -1027,6 +1049,28 @@
       "is_entry": false,
       "used_by": []
     },
+    "tests/test_motion.py": {
+      "role": "python-module",
+      "symbols": [
+        "def qapp",
+        "def _wait_ms",
+        "def _wheel_event",
+        "def test_smooth_scroller_sets_per_pixel_and_interpolates_wheel",
+        "def test_stack_fade_transition_cleans_up_opacity_effect",
+        "def test_main_window_section_switch_animates_and_clears_effect"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "os",
+        "pytest",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
     "tests/test_progress_view.py": {
       "role": "python-module",
       "symbols": [
@@ -1034,12 +1078,12 @@
         "def _sample_entries",
         "def test_progress_view_states_and_source_badge",
         "def test_progress_view_summary_stats_and_table",
-        "def test_progress_view_live_search_and_filter",
+        "def test_progress_view_subject_selection_scopes_journal_and_metrics",
+        "def test_progress_view_subject_search_and_mode_pills",
         "def test_schedule_view_date_navigation",
         "def test_schedule_view_week_toolbar_strip_and_week_crossing",
         "def test_schedule_view_two_column_timeline_and_day_summary",
-        "def test_progress_view_subject_mastery_panel_ranking_and_scaling",
-        "def test_progress_view_subject_mastery_panel_hides_without_grades_or_on_empty_error"
+        "def test_progress_view_subject_rows_show_all_subjects_and_scale"
       ],
       "depends_on": [],
       "external_deps": [

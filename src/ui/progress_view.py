@@ -32,6 +32,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.motion import install_smooth_scroll
+
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
 
@@ -256,6 +258,7 @@ class ProgressView(QWidget):
         self._subject_list.setObjectName("subjectList")
         self._subject_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._subject_list.currentRowChanged.connect(self._on_subject_changed)
+        install_smooth_scroll(self._subject_list)
 
         left = QWidget()
         left.setMinimumWidth(260)
@@ -308,6 +311,7 @@ class ProgressView(QWidget):
         self._table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self._table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        install_smooth_scroll(self._table)
         header = self._table.horizontalHeader()
         header.setDefaultAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         for col, width in ((_COL_DATE, 104), (_COL_GRADE, 80), (_COL_ATTENDANCE, 120)):

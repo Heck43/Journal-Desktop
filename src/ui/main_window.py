@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.login_dialog import AuthMode, LoginDialog
+from ui.motion import StackFadeTransition
 from ui.schedule_view import ScheduleView
 
 try:
@@ -200,6 +201,7 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(self._schedule_view)
         self._stack.addWidget(self._progress_view)
         self._stack.addWidget(self._homework_view)
+        self._stack_transition = StackFadeTransition(self._stack, duration_ms=170)
 
         workspace = QWidget()
         workspace_layout = QVBoxLayout(workspace)
@@ -381,7 +383,7 @@ class MainWindow(QMainWindow):
     def select_section(self, index: int) -> None:
         if not (0 <= index < self._stack.count()):
             return
-        self._stack.setCurrentIndex(index)
+        self._stack_transition.transition_to_index(index)
         self._breadcrumb_label.setText(_SECTIONS[index][2])
         for idx, btn in enumerate(self._nav_buttons):
             btn.setProperty("active", "true" if idx == index else "false")

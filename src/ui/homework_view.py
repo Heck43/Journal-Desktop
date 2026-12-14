@@ -33,6 +33,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.motion import install_smooth_scroll
+
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
 HomeworkBucket = Literal["active", "submitted", "checked"]
@@ -314,6 +316,7 @@ class HomeworkView(QWidget):
         self._list.setTextElideMode(Qt.TextElideMode.ElideRight)
         self._list.setWordWrap(False)
         self._list.currentRowChanged.connect(self._on_selection_changed)
+        install_smooth_scroll(self._list)
 
         search_row = QHBoxLayout()
         search_row.setContentsMargins(0, 0, 0, 0)
@@ -333,6 +336,7 @@ class HomeworkView(QWidget):
         detail_scroll.setFrameShape(QFrame.Shape.NoFrame)
         detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         detail_scroll.setMinimumWidth(0)
+        install_smooth_scroll(detail_scroll)
 
         detail_content = QWidget()
         detail_content.setMinimumWidth(0)

@@ -23,6 +23,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.motion import StackFadeTransition, install_smooth_scroll
+
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
 
@@ -205,6 +207,7 @@ class ScheduleView(QWidget):
 
         self._content_stack = QStackedWidget()
         self._stack = self._content_stack
+        self._stack_transition = StackFadeTransition(self._content_stack, duration_ms=140)
 
         self._loading_label = QLabel("Загрузка расписания...")
         self._loading_label.setObjectName("mutedText")
@@ -245,6 +248,7 @@ class ScheduleView(QWidget):
         self._scroll_area.setWidgetResizable(True)
         self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll_area.setWidget(scroll_host)
+        install_smooth_scroll(self._scroll_area)
 
         self._summary_date_value = QLabel()
         self._summary_date_value.setObjectName("sectionTitle")
@@ -273,6 +277,7 @@ class ScheduleView(QWidget):
         self._period_page.setWidgetResizable(True)
         self._period_page.setFrameShape(QFrame.Shape.NoFrame)
         self._period_page.setWidget(self._period_host)
+        install_smooth_scroll(self._period_page)
 
         self._content_stack.addWidget(self._loading_page)
         self._content_stack.addWidget(self._empty_page)
@@ -374,7 +379,7 @@ class ScheduleView(QWidget):
             "error": self._error_page,
             "data": self._data_page,
         }
-        self._content_stack.setCurrentWidget(pages[self._state])
+        self._stack_transition.transition_to_widget(pages[self._state])
 
     def _shift_period(self, delta: int) -> None:
         current = self._date_edit.date()
@@ -417,7 +422,7 @@ class ScheduleView(QWidget):
                 widget.deleteLater()
         built = self._build_month(dates) if self._mode == "month" else self._build_week(dates)
         self._period_layout.addWidget(built)
-        self._content_stack.setCurrentWidget(self._period_page)
+        self._stack_transition.transition_to_widget(self._period_page)
 
     def _build_month(self, dates: list[str]) -> QWidget:
         host = QWidget()
@@ -546,7 +551,7 @@ class ScheduleView(QWidget):
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
         if self._mode == "day":
-            self._content_stack.setCurrentWidget(self._empty_page)
+            self._stack_transition.transition_to_widget(self._empty_page)
 
     def set_error(
         self,
@@ -586,7 +591,7 @@ class ScheduleView(QWidget):
 
         self._update_day_summary(self._entries)
         if self._mode == "day":
-            self._content_stack.setCurrentWidget(self._data_page)
+            self._stack_transition.transition_to_widget(self._data_page)
 
     def set_source_status(
         self,

@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 61
+- **Files indexed:** 63
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -192,7 +192,7 @@ flowchart LR
 
 ### `src/ui/homework_view.py` (python-module)
 - **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _deadline_caption`, `def _sort_key`, `def _repolish`, `class HomeworkView`
-- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `difflib`, `typing`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `difflib`, `typing`, `ui`
 
 ### `src/ui/login_dialog.py` (python-module)
 - **Symbols:** `class LoginDialog`
@@ -202,13 +202,17 @@ flowchart LR
 - **Symbols:** `def _repolish`, `def _initials_from_title`, `class CommandPaletteDialog`, `class MainWindow`
 - **External:** `PySide6`, `__future__`, `collections`, `typing`, `ui`
 
+### `src/ui/motion.py` (python-module)
+- **Symbols:** `class SmoothScroller`, `def install_smooth_scroll`, `class StackFadeTransition`
+- **External:** `PySide6`, `__future__`
+
 ### `src/ui/progress_view.py` (python-module)
 - **Symbols:** `class ProgressEntry`, `class _SubjectStats`, `def _parse_grades`, `def _is_absent`, `def _format_date`, `def _grade_color`, `def _plural`, `def _repolish`, `class ProgressView`
-- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `math`, `re`, `typing`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `math`, `re`, `typing`, `ui`
 
 ### `src/ui/schedule_view.py` (python-module)
 - **Symbols:** `class ScheduleEntry`, `def _repolish`, `def _format_time_span`, `def _lesson_count_label`, `class ScheduleView`
-- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `re`, `typing`
+- **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `re`, `typing`, `ui`
 
 ### `src/ui/theme.py` (python-module)
 - **Symbols:** `class ThemeTokens`, `def build_stylesheet`, `def apply_theme`
@@ -244,6 +248,10 @@ flowchart LR
 
 ### `tests/test_homework_view.py` (python-module)
 - **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_submit_disabled_until_file_or_comment`, `def test_homework_subject_filter_and_pill_counts`, `def test_homework_submitted_entry_shows_own_submission`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
+- **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
+
+### `tests/test_motion.py` (python-module)
+- **Symbols:** `def qapp`, `def _wait_ms`, `def _wheel_event`, `def test_smooth_scroller_sets_per_pixel_and_interpolates_wheel`, `def test_stack_fade_transition_cleans_up_opacity_effect`, `def test_main_window_section_switch_animates_and_clears_effect`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_progress_view.py` (python-module)
