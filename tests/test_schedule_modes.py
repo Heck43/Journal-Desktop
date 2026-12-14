@@ -166,3 +166,27 @@ def test_controller_demo_mode_fills_month_and_week_views(tmp_path: Path) -> None
     view.set_view_mode("week")
     assert len(view._period_host.findChildren(QLabel, "weekLessonCard")) == 5 * 3
     window.close()
+
+
+def test_schedule_view_merges_periods_so_switching_week_and_month_never_reloads() -> None:
+    _qapp()
+    view = ScheduleView()
+    view.set_date("2026-12-10")
+    view.set_view_mode("month")
+
+    month_entries = {d: [_entry()] for d in view.visible_dates()}
+    view.set_period(month_entries, source="online", updated_at="10:00")
+    assert view.has_period(view.visible_dates())
+    assert view._content_stack.currentWidget() is view._period_page
+
+    # Switch to week and call set_period with only 7 days -> must NOT wipe the month cache
+    view.set_view_mode("week")
+    week_entries = {d: [_entry("SQL")] for d in view.visible_dates()}
+    view.set_period(week_entries, source="cache")
+    assert view._content_stack.currentWidget() is view._period_page
+
+    # Switch back to month -> still covered, stays on period_page (no loading screen!)
+    view.set_view_mode("month")
+    assert view.has_period(view.visible_dates())
+    assert view._content_stack.currentWidget() is view._period_page
+    view.close()

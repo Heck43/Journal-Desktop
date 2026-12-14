@@ -92,13 +92,14 @@ class ScheduleService:
         dates: Sequence[str],
         *,
         concurrency: int = 5,
+        force: bool = False,
     ) -> ScheduleRange:
-        """Load several days concurrently; past days are served from cache when already stored."""
+        """Load several days concurrently, reusing cached days unless force=True."""
         semaphore = asyncio.Semaphore(concurrency)
         today = date.today().isoformat()
 
         async def load(date_str: str) -> tuple[ScheduleResult, bool]:
-            if date_str < today:
+            if not force or date_str < today:
                 cached = self.get_cached_schedule(date_str)
                 if cached is not None:
                     return cached, False

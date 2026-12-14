@@ -348,6 +348,10 @@ class ScheduleView(QWidget):
         if emit and changed:
             self.mode_changed.emit(mode)
 
+    def has_period(self, dates: Sequence[str]) -> bool:
+        """Return True when every date in dates is already cached in _period_entries."""
+        return all(d in self._period_entries for d in dates)
+
     def set_period(
         self,
         entries_by_date: dict[str, Sequence[ScheduleEntry]],
@@ -355,8 +359,9 @@ class ScheduleView(QWidget):
         source: SourceStatus = "online",
         updated_at: str | None = None,
     ) -> None:
-        """Provide lessons for every date of the visible month/week (empty list = no lessons)."""
-        self._period_entries = {key: list(value) for key, value in entries_by_date.items()}
+        """Merge lessons for the visible month/week into _period_entries."""
+        for key, value in entries_by_date.items():
+            self._period_entries[key] = list(value)
         self._refresh_btn.setEnabled(True)
         self.set_source_status(source, updated_at)
         if self._mode != "day":

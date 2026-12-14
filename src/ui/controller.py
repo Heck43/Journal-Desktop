@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from collections.abc import Callable, Coroutine
 from datetime import date, datetime
 from pathlib import Path
@@ -31,6 +32,8 @@ from ui.schedule_view import ScheduleEntry, SourceStatus
 from ui.workers import AsyncWorker
 
 logger = logging.getLogger(__name__)
+
+_SCHEDULE_FRESH_SECONDS = 300.0
 
 
 def default_vault_path() -> Path:
@@ -225,6 +228,7 @@ class AppController(QObject):
         )
         self._thread_pool = thread_pool or QThreadPool.globalInstance()
         self._active_workers: set[AsyncWorker] = set()
+        self._schedule_fresh_until: dict[str, float] = {}
         self._demo_mode = False
         self._current_user: UserInfo | None = None
         self._login_dialog: LoginDialog | None = None
@@ -243,7 +247,7 @@ class AppController(QObject):
 
     def _connect_view_signals(self) -> None:
         schedule_view = self._window.schedule_view()
-        schedule_view.refresh_requested.connect(self.refresh_schedule)
+        schedule_view.refresh_requested.connect(lambda: self.refresh_schedule(force=True))
         date_signal = getattr(schedule_view, "date_changed", None)
         if date_signal is not None:
             date_signal.connect(self.refresh_schedule)
@@ -474,37 +478,43 @@ class AppController(QObject):
             self._set_status("Показаны сохранённые данные из локального кэша", 4000)
 
     def refresh_all(self) -> None:
-        self.refresh_schedule()
+        self.refresh_schedule(force=True)
         self.refresh_progress()
         self.refresh_homework()
 
-    def refresh_schedule(self, date_str: str | None = None) -> None:
+    def refresh_schedule(self, date_str: str | None = None, *, force: bool = False) -> None:
+        """Refresh the schedule: show cached data instantly, then update it in the background."""
         if self._demo_mode:
             self._apply_demo_schedule()
             return
 
         view = self._window.schedule_view()
         if view.view_mode() != "day":
-            self._refresh_schedule_period(view)
-            return
-        target_date = date_str or self._selected_schedule_date()
-        if not self._auth_service.is_authenticated:
-            cached = self._schedule_service.get_cached_schedule(target_date)
-            if cached is not None:
-                entries = [_lesson_to_entry(lesson) for lesson in cached.lessons]
-                updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
-                view.set_schedule(entries, source="cache", updated_at=updated_at)
-                return
-            view.set_error("Требуется авторизация для загрузки расписания.")
+            self._refresh_schedule_period(view, force=force)
             return
 
-        view.set_loading("Загрузка расписания...")
+        target_date = date_str or self._selected_schedule_date()
+        cached = self._schedule_service.get_cached_schedule(target_date)
+        if cached is not None:
+            self._show_cached_day(view, cached)
+        if not self._auth_service.is_authenticated:
+            if cached is None:
+                view.set_error("Требуется авторизация для загрузки расписания.")
+            return
+        if cached is not None and not force and self._is_fresh(target_date):
+            return
+        if cached is None:
+            view.set_loading("Загрузка расписания...")
 
         async def task() -> ScheduleResult:
             return await self._schedule_service.get_schedule(target_date)
 
         def on_success(result: object) -> None:
             assert isinstance(result, ScheduleResult)
+            if result.source == DataSource.ONLINE:
+                self._mark_fresh([target_date])
+            if target_date != self._selected_schedule_date() or view.view_mode() != "day":
+                return
             entries = [_lesson_to_entry(lesson) for lesson in result.lessons]
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
@@ -513,41 +523,76 @@ class AppController(QObject):
                 self._set_status(f"Расписание загружено из кэша ({updated_at})", 4000)
 
         def on_error(message: str) -> None:
-            view.set_error(message)
+            if cached is None:
+                view.set_error(message)
             self._set_status(f"Расписание: {message}", 5000)
 
         self._run_async(task, on_result=on_success, on_error=on_error)
 
-    def _refresh_schedule_period(self, view: Any) -> None:
+    @staticmethod
+    def _show_cached_day(view: Any, cached: ScheduleResult) -> None:
+        entries = [_lesson_to_entry(lesson) for lesson in cached.lessons]
+        updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
+        view.set_schedule(entries, source="cache", updated_at=updated_at)
+
+    def _is_fresh(self, *date_strs: str) -> bool:
+        now = time.monotonic()
+        return all(self._schedule_fresh_until.get(d, 0.0) > now for d in date_strs)
+
+    def _mark_fresh(self, date_strs: list[str]) -> None:
+        deadline = time.monotonic() + _SCHEDULE_FRESH_SECONDS
+        for d in date_strs:
+            self._schedule_fresh_until[d] = deadline
+
+    def _refresh_schedule_period(self, view: Any, *, force: bool = False) -> None:
         dates = view.visible_dates()
         fetch_dates = [d for d in dates if date.fromisoformat(d).weekday() != 6]
 
-        if not self._auth_service.is_authenticated:
-            cached = {
-                d: result
-                for d in fetch_dates
-                if (result := self._schedule_service.get_cached_schedule(d)) is not None
-            }
-            if not cached:
-                view.set_error("Требуется авторизация для загрузки расписания.")
-                return
+        cached_days = {
+            d: result
+            for d in fetch_dates
+            if (result := self._schedule_service.get_cached_schedule(d)) is not None
+        }
+        covered = view.has_period(dates)
+        if not covered and len(cached_days) == len(fetch_dates):
             entries = {
-                d: [_lesson_to_entry(lesson) for lesson in cached[d].lessons] if d in cached else []
+                d: [_lesson_to_entry(lesson) for lesson in cached_days[d].lessons]
+                if d in cached_days
+                else []
                 for d in dates
             }
             view.set_period(entries, source="cache")
+            covered = True
+
+        if not self._auth_service.is_authenticated:
+            if not covered:
+                if cached_days:
+                    entries = {
+                        d: [_lesson_to_entry(lesson) for lesson in cached_days[d].lessons]
+                        if d in cached_days
+                        else []
+                        for d in dates
+                    }
+                    view.set_period(entries, source="cache")
+                else:
+                    view.set_error("Требуется авторизация для загрузки расписания.")
             return
 
-        view.set_loading("Загрузка расписания периода...")
+        if covered and not force and self._is_fresh(*fetch_dates):
+            return
+        if not covered:
+            view.set_loading("Загрузка расписания периода...")
 
         async def task() -> ScheduleRange:
-            return await self._schedule_service.get_range(fetch_dates)
+            return await self._schedule_service.get_range(fetch_dates, force=force)
 
         def on_success(result: object) -> None:
             assert isinstance(result, ScheduleRange)
             entries: dict[str, list[ScheduleEntry]] = {d: [] for d in dates}
             for day, day_result in result.days.items():
                 entries[day] = [_lesson_to_entry(lesson) for lesson in day_result.lessons]
+            if not result.stale:
+                self._mark_fresh(fetch_dates)
             source: SourceStatus = "cache" if result.stale else "online"
             view.set_period(entries, source=source, updated_at=datetime.now().strftime("%H:%M"))
             if result.failed:
@@ -556,7 +601,8 @@ class AppController(QObject):
                 )
 
         def on_error(message: str) -> None:
-            view.set_error(message)
+            if not covered:
+                view.set_error(message)
             self._set_status(f"Расписание: {message}", 5000)
 
         self._run_async(task, on_result=on_success, on_error=on_error)
