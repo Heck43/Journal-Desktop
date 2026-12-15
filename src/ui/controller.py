@@ -24,7 +24,7 @@ from services.schedule_service import DataSource, ScheduleRange, ScheduleResult,
 from storage.cache import LocalCacheStore, default_cache_db_path
 from storage.secrets import SecretStorage, VaultDecryptionError, VaultError, VaultFormatError
 from storage.vault import EncryptedCredentialsVault
-from ui.homework_view import HomeworkEntry
+from ui.homework_view import HomeworkEntry, _status_bucket
 from ui.login_dialog import AuthMode, LoginDialog
 from ui.main_window import MainWindow
 from ui.progress_view import ProgressEntry
@@ -250,6 +250,11 @@ class AppController(QObject):
         return self._current_user
 
     def _connect_view_signals(self) -> None:
+        dash_view = getattr(self._window, "dashboard_view", lambda: None)()
+        dash_refresh = getattr(dash_view, "refresh_requested", None)
+        if dash_refresh is not None:
+            dash_refresh.connect(self.refresh_all)
+
         schedule_view = self._window.schedule_view()
         schedule_view.refresh_requested.connect(lambda: self.refresh_schedule(force=True))
         date_signal = getattr(schedule_view, "date_changed", None)
@@ -524,6 +529,7 @@ class AppController(QObject):
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
             view.set_schedule(entries, source=source, updated_at=updated_at)
+            self._sync_dashboard_schedule(entries, source, updated_at)
             if source == "cache":
                 self._set_status(f"Расписание загружено из кэша ({updated_at})", 4000)
 
@@ -534,8 +540,8 @@ class AppController(QObject):
 
         self._run_async(task, on_result=on_success, on_error=on_error)
 
-    @staticmethod
     def _show_cached_day(
+        self,
         view: Any,
         cached: ScheduleResult,
         *,
@@ -544,6 +550,7 @@ class AppController(QObject):
         entries = [_lesson_to_entry(lesson) for lesson in cached.lessons]
         updated_at = cached.fetched_at.astimezone().strftime("%H:%M")
         view.set_schedule(entries, source=source, updated_at=updated_at)
+        self._sync_dashboard_schedule(entries, source, updated_at)
 
     def _is_fresh(self, *date_strs: str) -> bool:
         now = time.monotonic()
@@ -636,6 +643,7 @@ class AppController(QObject):
                 self._call_if_present(
                     view, "set_entries", entries, source="cache", updated_at=updated_at
                 )
+                self._sync_dashboard_progress(entries, "cache", updated_at)
                 return
             self._call_if_present(view, "set_error", "Требуется авторизация для загрузки оценок.")
             return
@@ -651,6 +659,7 @@ class AppController(QObject):
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
             self._call_if_present(view, "set_entries", entries, source=source, updated_at=updated_at)
+            self._sync_dashboard_progress(entries, source, updated_at)
             if source == "cache":
                 self._set_status(f"Оценки загружены из кэша ({updated_at})", 4000)
 
@@ -674,6 +683,7 @@ class AppController(QObject):
                 self._call_if_present(
                     view, "set_entries", entries, source="cache", updated_at=updated_at
                 )
+                self._sync_dashboard_homework(entries, "cache", updated_at)
                 return
             self._call_if_present(
                 view, "set_error", "Требуется авторизация для загрузки домашних заданий."
@@ -694,6 +704,7 @@ class AppController(QObject):
             source: SourceStatus = "online" if result.source == DataSource.ONLINE else "cache"
             updated_at = result.fetched_at.astimezone().strftime("%H:%M")
             self._call_if_present(view, "set_entries", entries, source=source, updated_at=updated_at)
+            self._sync_dashboard_homework(entries, source, updated_at)
             self._restore_homework_drafts(entries)
             if source == "cache":
                 self._set_status(f"Домашние задания: из кэша ({len(entries)}, {updated_at})", 4000)
@@ -874,11 +885,13 @@ class AppController(QObject):
 
     def _apply_demo_schedule(self) -> None:
         view = self._window.schedule_view()
+        demo_entries = _demo_schedule_entries()
+        self._sync_dashboard_schedule(demo_entries, "cache", "[DEMO]", is_demo=True)
         if view.view_mode() == "day":
-            view.set_schedule(_demo_schedule_entries(), source="cache", updated_at="[DEMO]")
+            view.set_schedule(demo_entries, source="cache", updated_at="[DEMO]")
             return
         entries = {
-            d: _demo_schedule_entries() if date.fromisoformat(d).weekday() < 5 else []
+            d: demo_entries if date.fromisoformat(d).weekday() < 5 else []
             for d in view.visible_dates()
         }
         view.set_period(entries, source="cache", updated_at="[DEMO]")
@@ -887,11 +900,54 @@ class AppController(QObject):
         view = self._window.progress_view()
         entries = [_visit_to_entry(r) for r in _demo_visits()]
         self._call_if_present(view, "set_entries", entries, source="cache", updated_at="[DEMO]")
+        self._sync_dashboard_progress(entries, "cache", "[DEMO]", is_demo=True)
 
     def _apply_demo_homework(self) -> None:
         view = self._window.homework_view()
         entries = [_assignment_to_entry(a) for a in _demo_assignments()]
         self._call_if_present(view, "set_entries", entries, source="cache", updated_at="[DEMO]")
+        self._sync_dashboard_homework(entries, "cache", "[DEMO]", is_demo=True)
+
+    def _sync_dashboard_schedule(
+        self,
+        entries: list[ScheduleEntry],
+        source: SourceStatus,
+        updated_at: str | None = None,
+        *,
+        is_demo: bool = False,
+    ) -> None:
+        dash = getattr(self._window, "dashboard_view", lambda: None)()
+        if dash is not None:
+            self._call_if_present(dash, "set_schedule_data", entries)
+            self._call_if_present(dash, "set_source_status", source, updated_at, is_demo=is_demo)
+
+    def _sync_dashboard_progress(
+        self,
+        entries: list[ProgressEntry],
+        source: SourceStatus,
+        updated_at: str | None = None,
+        *,
+        is_demo: bool = False,
+    ) -> None:
+        dash = getattr(self._window, "dashboard_view", lambda: None)()
+        if dash is not None:
+            self._call_if_present(dash, "set_progress_data", entries)
+            self._call_if_present(dash, "set_source_status", source, updated_at, is_demo=is_demo)
+
+    def _sync_dashboard_homework(
+        self,
+        entries: list[HomeworkEntry],
+        source: SourceStatus,
+        updated_at: str | None = None,
+        *,
+        is_demo: bool = False,
+    ) -> None:
+        active_count = sum(1 for e in entries if _status_bucket(e) == "active")
+        self._call_if_present(self._window, "set_homework_badge", active_count)
+        dash = getattr(self._window, "dashboard_view", lambda: None)()
+        if dash is not None:
+            self._call_if_present(dash, "set_homework_data", entries)
+            self._call_if_present(dash, "set_source_status", source, updated_at, is_demo=is_demo)
 
     def _selected_schedule_date(self) -> str:
         view = self._window.schedule_view()

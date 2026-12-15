@@ -1,12 +1,12 @@
-"""Main application window with Linear Precision Dark rail, top bar, and command palette."""
+"""Main application window with collapsible Journal sidebar, white top bar, and views."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject, Qt, Signal
-from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut
+from PySide6.QtCore import QEvent, QObject, QPointF, QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QIcon, QKeyEvent, QKeySequence, QPainter, QPen, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.dashboard_view import DashboardView
 from ui.login_dialog import AuthMode, LoginDialog
 from ui.motion import StackFadeTransition
 from ui.schedule_view import ScheduleView
@@ -39,11 +40,15 @@ except ImportError:
     _ImportedHomeworkView = None
 
 
-_SECTIONS: tuple[tuple[str, str, str], ...] = (
-    ("Расписание", "G S", "ITTOP  /  Расписание"),
-    ("Оценки", "G P", "ITTOP  /  Оценки"),
-    ("Домашние задания", "G H", "ITTOP  /  Домашние задания"),
+_SECTIONS: tuple[tuple[str, str, str, str], ...] = (
+    ("Главная", "Alt+1", "Journal  /  Главная", "home"),
+    ("Расписание", "Alt+2", "Journal  /  Расписание", "calendar"),
+    ("Оценки", "Alt+3", "Journal  /  Оценки", "grades"),
+    ("Домашние задания", "Alt+4", "Journal  /  Домашние задания", "homework"),
 )
+
+_RAIL_COLLAPSED_W = 68
+_RAIL_EXPANDED_W = 224
 
 
 def _repolish(widget: QWidget) -> None:
@@ -69,6 +74,41 @@ def _initials_from_title(title: str) -> str:
     if parts:
         return parts[0][:2].upper()
     return "?"
+
+
+def _make_nav_icon(kind: str) -> QIcon:
+    """Draw a crisp 18x18 monochrome icon for the dark sidebar."""
+    pix = QPixmap(18, 18)
+    pix.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor("#E2ECF2"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+
+    if kind == "home":
+        # Bar chart / dashboard icon
+        painter.drawRect(QRectF(2.5, 9.5, 3, 6))
+        painter.drawRect(QRectF(7.5, 4.5, 3, 11))
+        painter.drawRect(QRectF(12.5, 7.0, 3, 8.5))
+    elif kind == "calendar":
+        painter.drawRoundedRect(QRectF(2.5, 3.5, 13, 12), 2, 2)
+        painter.drawLine(QPointF(2.5, 7.5), QPointF(15.5, 7.5))
+        painter.drawLine(QPointF(6.0, 2.0), QPointF(6.0, 4.5))
+        painter.drawLine(QPointF(12.0, 2.0), QPointF(12.0, 4.5))
+    elif kind == "grades":
+        painter.drawRoundedRect(QRectF(2.5, 2.5, 13, 13), 2, 2)
+        painter.drawLine(QPointF(5.5, 11.5), QPointF(8.0, 8.5))
+        painter.drawLine(QPointF(8.0, 8.5), QPointF(10.5, 10.0))
+        painter.drawLine(QPointF(10.5, 10.0), QPointF(13.0, 6.0))
+    else:
+        # Homework document icon
+        painter.drawRoundedRect(QRectF(3.5, 2.0, 11, 14), 2, 2)
+        painter.drawLine(QPointF(6.0, 6.0), QPointF(12.0, 6.0))
+        painter.drawLine(QPointF(6.0, 9.5), QPointF(12.0, 9.5))
+        painter.drawLine(QPointF(6.0, 13.0), QPointF(9.5, 13.0))
+
+    painter.end()
+    return QIcon(pix)
 
 
 class CommandPaletteDialog(QDialog):
@@ -160,7 +200,7 @@ class CommandPaletteDialog(QDialog):
 
 
 class MainWindow(QMainWindow):
-    """Primary desktop window hosting the Linear Precision Dark rail, top bar, and views."""
+    """Primary desktop window hosting the collapsible Journal rail, white top bar, and views."""
 
     login_requested = Signal()
 
@@ -176,8 +216,12 @@ class MainWindow(QMainWindow):
         self.resize(target_w, target_h)
         self.setMinimumSize(900, 600)
 
+        self._rail_expanded = False
         self._nav_rail = self._build_nav_rail()
         self._top_bar = self._build_top_bar()
+
+        self._dashboard_view = DashboardView()
+        self._dashboard_view.navigate_requested.connect(self.select_section)
 
         self._schedule_view = ScheduleView()
         self._progress_view: Any = (
@@ -198,6 +242,7 @@ class MainWindow(QMainWindow):
         )
 
         self._stack = QStackedWidget()
+        self._stack.addWidget(self._dashboard_view)
         self._stack.addWidget(self._schedule_view)
         self._stack.addWidget(self._progress_view)
         self._stack.addWidget(self._homework_view)
@@ -221,98 +266,112 @@ class MainWindow(QMainWindow):
         self._status_bar = QStatusBar()
         self._status_bar.setObjectName("statusBar")
         self._status_bar.showMessage("Готов к работе")
-        shortcut_hint = QLabel("Ctrl+K Палитра · Alt+1–3 Разделы · F5 Обновить")
+        shortcut_hint = QLabel("Ctrl+K Палитра · Alt+1–4 Разделы · F5 Обновить")
         shortcut_hint.setObjectName("mutedText")
         self._status_bar.addPermanentWidget(shortcut_hint)
         self.setStatusBar(self._status_bar)
 
         self._shortcuts = self._bind_shortcuts()
+        self._apply_rail_state()
         self.select_section(0)
 
     def _build_nav_rail(self) -> QWidget:
         rail = QWidget()
         rail.setObjectName("navRail")
-        rail.setFixedWidth(232)
+        rail.setFixedWidth(_RAIL_COLLAPSED_W)
 
         brand_row = QHBoxLayout()
         brand_row.setContentsMargins(2, 0, 2, 0)
         brand_row.setSpacing(8)
-        brand_dot = QLabel()
-        brand_dot.setObjectName("brandDot")
-        brand_title = QLabel("ITTOP Journal")
-        brand_title.setObjectName("brandTitle")
-        brand_row.addWidget(brand_dot)
-        brand_row.addWidget(brand_title)
-        brand_row.addStretch(1)
+        self._brand_title = QLabel("Journal")
+        self._brand_title.setObjectName("brandTitle")
+        self._rail_toggle_btn = QPushButton("›")
+        self._rail_toggle_btn.setObjectName("railToggleBtn")
+        self._rail_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._rail_toggle_btn.setToolTip("Развернуть / свернуть меню")
+        self._rail_toggle_btn.clicked.connect(self._toggle_rail)
 
-        self._cmd_trigger = QPushButton("Перейти…        Ctrl+K")
+        brand_row.addWidget(self._brand_title)
+        brand_row.addStretch(1)
+        brand_row.addWidget(self._rail_toggle_btn)
+
+        self._cmd_trigger = QPushButton("Перейти…   Ctrl+K")
         self._cmd_trigger.setObjectName("cmdTrigger")
         self._cmd_trigger.setCursor(Qt.CursorShape.PointingHandCursor)
         self._cmd_trigger.clicked.connect(self.open_command_palette)
 
         self._nav_buttons: list[QPushButton] = []
+        self._hw_badge = QLabel()
+        self._hw_badge.setObjectName("navBadge")
+        self._hw_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._hw_badge.hide()
+
         nav_group = QVBoxLayout()
         nav_group.setContentsMargins(0, 0, 0, 0)
-        nav_group.setSpacing(4)
-        for index, (title, hint, _) in enumerate(_SECTIONS):
-            btn = QPushButton(f"{title}   {hint}")
+        nav_group.setSpacing(6)
+        for index, (title, _hint, _crumb, icon_kind) in enumerate(_SECTIONS):
+            btn = QPushButton(title)
             btn.setObjectName("navItem")
+            btn.setIcon(_make_nav_icon(icon_kind))
+            btn.setIconSize(QSize(18, 18))
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setToolTip(title)
             btn.setProperty("active", "false")
             btn.clicked.connect(lambda _checked=False, idx=index: self.select_section(idx))
             self._nav_buttons.append(btn)
-            nav_group.addWidget(btn)
 
-        self._account_dock = QFrame()
-        self._account_dock.setObjectName("accountDock")
-        dock_layout = QVBoxLayout(self._account_dock)
-        dock_layout.setContentsMargins(10, 10, 10, 10)
-        dock_layout.setSpacing(8)
+            if index == 3:
+                row = QHBoxLayout()
+                row.setContentsMargins(0, 0, 0, 0)
+                row.setSpacing(4)
+                row.addWidget(btn, 1)
+                row.addWidget(self._hw_badge, 0, Qt.AlignmentFlag.AlignVCenter)
+                nav_group.addLayout(row)
+            else:
+                nav_group.addWidget(btn)
 
-        identity_row = QHBoxLayout()
-        identity_row.setContentsMargins(0, 0, 0, 0)
-        identity_row.setSpacing(8)
-
-        self._avatar_badge = QLabel("?")
-        self._avatar_badge.setObjectName("avatarBadge")
-        self._avatar_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        profile_text = QVBoxLayout()
-        profile_text.setContentsMargins(0, 0, 0, 0)
-        profile_text.setSpacing(1)
-        self._profile_title = QLabel("Не авторизован")
-        self._profile_title.setObjectName("profileTitle")
-        self._profile_title.setWordWrap(True)
-        self._profile_subtitle = QLabel("Войдите или выберите демо")
-        self._profile_subtitle.setObjectName("mutedText")
-        self._profile_subtitle.setWordWrap(True)
-        profile_text.addWidget(self._profile_title)
-        profile_text.addWidget(self._profile_subtitle)
-
-        identity_row.addWidget(self._avatar_badge, 0, Qt.AlignmentFlag.AlignTop)
-        identity_row.addLayout(profile_text, 1)
-
-        self._auth_btn = QPushButton("Войти / Разблокировать")
-        self._auth_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self._auth_btn.clicked.connect(self.login_requested.emit)
-
-        dock_layout.addLayout(identity_row)
-        dock_layout.addWidget(self._auth_btn)
+        self._rail_auth_btn = QPushButton("Аккаунт")
+        self._rail_auth_btn.setObjectName("navItem")
+        self._rail_auth_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._rail_auth_btn.setToolTip("Войти / Разблокировать аккаунт")
+        self._rail_auth_btn.clicked.connect(self.login_requested.emit)
 
         layout = QVBoxLayout(rail)
-        layout.setContentsMargins(12, 14, 12, 12)
+        layout.setContentsMargins(10, 12, 10, 12)
         layout.setSpacing(12)
         layout.addLayout(brand_row)
         layout.addWidget(self._cmd_trigger)
         layout.addLayout(nav_group)
         layout.addStretch(1)
-        layout.addWidget(self._account_dock)
+        layout.addWidget(self._rail_auth_btn)
         return rail
+
+    def _toggle_rail(self) -> None:
+        self._rail_expanded = not self._rail_expanded
+        self._apply_rail_state()
+
+    def _apply_rail_state(self) -> None:
+        if self._rail_expanded:
+            self._nav_rail.setFixedWidth(_RAIL_EXPANDED_W)
+            self._brand_title.show()
+            self._cmd_trigger.show()
+            self._rail_toggle_btn.setText("‹")
+            self._rail_auth_btn.setText("Войти / Аккаунт")
+            for idx, btn in enumerate(self._nav_buttons):
+                btn.setText(f"  {_SECTIONS[idx][0]}")
+        else:
+            self._nav_rail.setFixedWidth(_RAIL_COLLAPSED_W)
+            self._brand_title.hide()
+            self._cmd_trigger.hide()
+            self._rail_toggle_btn.setText("›")
+            self._rail_auth_btn.setText("⎆")
+            for btn in self._nav_buttons:
+                btn.setText("")
 
     def _build_top_bar(self) -> QFrame:
         bar = QFrame()
         bar.setObjectName("topBar")
-        bar.setFixedHeight(46)
+        bar.setFixedHeight(52)
 
         self._breadcrumb_label = QLabel(_SECTIONS[0][2])
         self._breadcrumb_label.setObjectName("breadcrumbLabel")
@@ -321,12 +380,33 @@ class MainWindow(QMainWindow):
         self._refresh_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._refresh_btn.clicked.connect(self._refresh_active_view)
 
+        self._avatar_badge = QLabel("?")
+        self._avatar_badge.setObjectName("avatarBadge")
+        self._avatar_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        profile_text = QVBoxLayout()
+        profile_text.setContentsMargins(0, 0, 0, 0)
+        profile_text.setSpacing(0)
+        self._profile_title = QLabel("Не авторизован")
+        self._profile_title.setObjectName("profileTitle")
+        self._profile_subtitle = QLabel("Войдите или выберите демо")
+        self._profile_subtitle.setObjectName("mutedText")
+        profile_text.addWidget(self._profile_title)
+        profile_text.addWidget(self._profile_subtitle)
+
+        self._auth_btn = QPushButton("Войти")
+        self._auth_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._auth_btn.clicked.connect(self.login_requested.emit)
+
         layout = QHBoxLayout(bar)
         layout.setContentsMargins(18, 0, 18, 0)
         layout.setSpacing(12)
         layout.addWidget(self._breadcrumb_label)
         layout.addStretch(1)
         layout.addWidget(self._refresh_btn)
+        layout.addWidget(self._avatar_badge)
+        layout.addLayout(profile_text)
+        layout.addWidget(self._auth_btn)
         return bar
 
     def _bind_shortcuts(self) -> list[QShortcut]:
@@ -335,6 +415,7 @@ class MainWindow(QMainWindow):
             ("Alt+1", lambda: self.select_section(0)),
             ("Alt+2", lambda: self.select_section(1)),
             ("Alt+3", lambda: self.select_section(2)),
+            ("Alt+4", lambda: self.select_section(3)),
             ("F5", self._refresh_active_view),
         ]
         shortcuts: list[QShortcut] = []
@@ -347,9 +428,10 @@ class MainWindow(QMainWindow):
 
     def open_command_palette(self) -> None:
         actions: list[tuple[str, str, Callable[[], None]]] = [
-            ("Перейти: Расписание", "Alt+1", lambda: self.select_section(0)),
-            ("Перейти: Оценки", "Alt+2", lambda: self.select_section(1)),
-            ("Перейти: Домашние задания", "Alt+3", lambda: self.select_section(2)),
+            ("Перейти: Главная", "Alt+1", lambda: self.select_section(0)),
+            ("Перейти: Расписание", "Alt+2", lambda: self.select_section(1)),
+            ("Перейти: Оценки", "Alt+3", lambda: self.select_section(2)),
+            ("Перейти: Домашние задания", "Alt+4", lambda: self.select_section(3)),
             ("Обновить текущий раздел", "F5", self._refresh_active_view),
             ("Войти / Разблокировать аккаунт", "", self.login_requested.emit),
         ]
@@ -362,6 +444,9 @@ class MainWindow(QMainWindow):
         if refresh_signal is not None:
             refresh_signal.emit()
 
+    def dashboard_view(self) -> DashboardView:
+        return self._dashboard_view
+
     def schedule_view(self) -> ScheduleView:
         return self._schedule_view
 
@@ -370,6 +455,13 @@ class MainWindow(QMainWindow):
 
     def homework_view(self) -> Any:
         return self._homework_view
+
+    def set_homework_badge(self, count: int) -> None:
+        if count > 0:
+            self._hw_badge.setText(str(count))
+            self._hw_badge.show()
+        else:
+            self._hw_badge.hide()
 
     def set_profile_status(self, title: str, subtitle: str = "") -> None:
         self._avatar_badge.setText(_initials_from_title(title))

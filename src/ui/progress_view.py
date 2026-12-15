@@ -46,10 +46,10 @@ _EMPTY_MARKERS = {"", "-", "—"}
 _ABSENCE_MARKERS = ("пропуск", "отсутств", "не был", "absent")
 _ABSENCE_EXACT = {"н", "0", "нет"}
 
-_GOOD = QColor("#34D399")
-_MID = QColor("#FBBF24")
-_BAD = QColor("#F87171")
-_MUTED = QColor("#646C80")
+_GOOD = QColor("#00838F")
+_MID = QColor("#D97706")
+_BAD = QColor("#D91B42")
+_MUTED = QColor("#64748B")
 
 _SOURCE_LABELS: dict[SourceStatus, str] = {
     "online": "Онлайн",

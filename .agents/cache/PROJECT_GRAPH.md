@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 63
+- **Files indexed:** 64
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -190,8 +190,12 @@ flowchart LR
 - **Symbols:** `def default_vault_path`, `def default_attachments_dir`, `def _lesson_to_entry`, `def _visit_to_entry`, `def _assignment_to_entry`, `def _demo_schedule_entries`, `def _demo_visits`, `def _demo_assignments`, `class AppController`, `def format_exception_message`
 - **External:** `PySide6`, `__future__`, `api`, `collections`, `core`, `datetime`, `logging`, `os`, `pathlib`, `services`, `storage`, `time`, `typing`, `ui`
 
+### `src/ui/dashboard_view.py` (python-module)
+- **Symbols:** `def _repolish`, `class _SparklineWidget`, `class DashboardView`
+- **External:** `PySide6`, `__future__`, `collections`, `ui`
+
 ### `src/ui/homework_view.py` (python-module)
-- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _deadline_caption`, `def _sort_key`, `def _repolish`, `class HomeworkView`
+- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _card_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _format_short_date`, `def _sort_key`, `def _repolish`, `class _DropZoneFrame`, `class HomeworkSubmitDialog`, `class _HomeworkCard`, `class HomeworkView`
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `difflib`, `typing`, `ui`
 
 ### `src/ui/login_dialog.py` (python-module)
@@ -199,7 +203,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `typing`
 
 ### `src/ui/main_window.py` (python-module)
-- **Symbols:** `def _repolish`, `def _initials_from_title`, `class CommandPaletteDialog`, `class MainWindow`
+- **Symbols:** `def _repolish`, `def _initials_from_title`, `def _make_nav_icon`, `class CommandPaletteDialog`, `class MainWindow`
 - **External:** `PySide6`, `__future__`, `collections`, `typing`, `ui`
 
 ### `src/ui/motion.py` (python-module)
@@ -243,11 +247,11 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `pytest`
 
 ### `tests/test_homework_drafts_attachments.py` (python-module)
-- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`, `def test_homework_service_download_attachment_to_disk_sniffs_extension`, `def test_homework_view_long_subject_and_attachment_do_not_overflow_width`, `def test_normalise_item_replaces_literal_null_theme`, `def test_homework_composer_shown_only_for_active_assignments`, `def test_homework_view_displays_subject_and_fuzzy_searches_middle_words`
+- **Symbols:** `def _qapp`, `def test_homework_view_drafts_preserve_per_assignment_and_clear`, `def test_controller_persists_and_restores_homework_drafts_in_sqlite`, `def test_homework_service_inspect_attachment_extracts_text`, `def test_homework_view_attachment_preview_signal_and_dialog`, `def test_homework_service_download_attachment_to_disk_sniffs_extension`, `def test_homework_view_long_subject_and_attachment_do_not_overflow_width`, `def test_normalise_item_replaces_literal_null_theme`, `def test_homework_view_displays_subject_and_fuzzy_searches_middle_words`
 - **External:** `PySide6`, `__future__`, `api`, `httpx`, `os`, `pathlib`, `pytest`, `services`, `storage`, `ui`
 
 ### `tests/test_homework_view.py` (python-module)
-- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_master_detail_and_filtering`, `def test_homework_submit_and_overwrite_confirmation`, `def test_homework_filter_pills_exclusivity_sync_and_list_filtering`, `def test_homework_inspector_status_badge_and_feedback_card_visibility`, `def test_homework_submit_disabled_until_file_or_comment`, `def test_homework_subject_filter_and_pill_counts`, `def test_homework_submitted_entry_shows_own_submission`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
+- **Symbols:** `def qapp`, `def _sample_entries`, `def test_homework_view_states_and_source_badge`, `def test_homework_card_grid_and_filtering`, `def test_homework_modal_submit_and_overwrite_confirmation`, `def test_homework_modal_feedback_and_submission_card`, `def test_homework_subject_filter_and_pill_counts`, `def test_login_dialog_error_display_and_mode_switch`, `def test_login_dialog_validation_loading_and_signals`
 - **External:** `PySide6`, `__future__`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_motion.py` (python-module)

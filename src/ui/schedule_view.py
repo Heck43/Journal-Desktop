@@ -285,9 +285,13 @@ class ScheduleView(QWidget):
         self._content_stack.addWidget(self._data_page)
         self._content_stack.addWidget(self._period_page)
 
+        page_title = QLabel("РАСПИСАНИЕ")
+        page_title.setObjectName("pageTitle")
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 16, 20, 16)
         layout.setSpacing(10)
+        layout.addWidget(page_title)
         layout.addLayout(controls_row)
         layout.addWidget(self._week_toolbar)
         layout.addWidget(self._period_bar)
@@ -425,9 +429,10 @@ class ScheduleView(QWidget):
         self._stack_transition.transition_to_widget(self._period_page)
 
     def _build_month(self, dates: list[str]) -> QWidget:
-        host = QWidget()
+        host = QFrame()
+        host.setObjectName("scheduleContainer")
         grid = QGridLayout(host)
-        grid.setContentsMargins(0, 4, 0, 4)
+        grid.setContentsMargins(14, 14, 14, 14)
         grid.setHorizontalSpacing(8)
         grid.setVerticalSpacing(8)
         for col, name in enumerate(_WEEKDAYS):
@@ -437,21 +442,32 @@ class ScheduleView(QWidget):
             grid.addWidget(header, 0, col)
 
         first = QDate.fromString(dates[0], _ISO)
+        leading_empty = first.dayOfWeek() - 1
+        for col in range(leading_empty):
+            pad = QPushButton("")
+            pad.setObjectName("calendarDay")
+            pad.setProperty("otherMonth", "true")
+            pad.setEnabled(False)
+            grid.addWidget(pad, 1, col)
+
         selected = self._date_edit.date()
         today = QDate.currentDate()
         last_row = 1
+        last_col = 0
         for offset, iso_date in enumerate(dates):
             day = first.addDays(offset)
-            position = (first.dayOfWeek() - 1) + offset
+            position = leading_empty + offset
             row, col = 1 + position // 7, position % 7
             last_row = row
+            last_col = col
             entries = self._period_entries.get(iso_date, [])
             text = f"{day.day()}"
             if entries:
-                text += f"\n{_lesson_count_label(len(entries))}"
+                text += f"  {_lesson_count_label(len(entries))}"
             btn = QPushButton(text)
             btn.setObjectName("calendarDay")
             btn.setProperty("lessons", "true" if entries else "false")
+            btn.setProperty("otherMonth", "false")
             btn.setProperty("active", "true" if day == selected else "false")
             btn.setProperty("today", "true" if day == today else "false")
             btn.setToolTip(
@@ -460,6 +476,14 @@ class ScheduleView(QWidget):
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _checked=False, d=iso_date: self._open_day(d))
             grid.addWidget(btn, row, col)
+
+        for col in range(last_col + 1, 7):
+            pad = QPushButton("")
+            pad.setObjectName("calendarDay")
+            pad.setProperty("otherMonth", "true")
+            pad.setEnabled(False)
+            grid.addWidget(pad, last_row, col)
+
         for col in range(7):
             grid.setColumnStretch(col, 1)
         grid.setRowStretch(last_row + 1, 1)

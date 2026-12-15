@@ -1,7 +1,7 @@
 {
-  "root": "C:\\Users\\heck43\\Downloads\\Journal-Desktop-main",
+  "root": "C:\\Users\\Heck43\\.gemini\\antigravity\\scratch\\ittop-diary",
   "stats": {
-    "files": 63,
+    "files": 64,
     "edges": 14,
     "entry_points": 10
   },
@@ -710,6 +710,23 @@
       "is_entry": false,
       "used_by": []
     },
+    "src/ui/dashboard_view.py": {
+      "role": "python-module",
+      "symbols": [
+        "def _repolish",
+        "class _SparklineWidget",
+        "class DashboardView"
+      ],
+      "depends_on": [],
+      "external_deps": [
+        "PySide6",
+        "__future__",
+        "collections",
+        "ui"
+      ],
+      "is_entry": false,
+      "used_by": []
+    },
     "src/ui/homework_view.py": {
       "role": "python-module",
       "symbols": [
@@ -717,11 +734,15 @@
         "def _matches_status_filter",
         "def _matches_search",
         "def _status_bucket",
+        "def _card_bucket",
         "def _parse_deadline",
         "def _is_overdue",
-        "def _deadline_caption",
+        "def _format_short_date",
         "def _sort_key",
         "def _repolish",
+        "class _DropZoneFrame",
+        "class HomeworkSubmitDialog",
+        "class _HomeworkCard",
         "class HomeworkView"
       ],
       "depends_on": [],
@@ -757,6 +778,7 @@
       "symbols": [
         "def _repolish",
         "def _initials_from_title",
+        "def _make_nav_icon",
         "class CommandPaletteDialog",
         "class MainWindow"
       ],
@@ -1002,7 +1024,6 @@
         "def test_homework_service_download_attachment_to_disk_sniffs_extension",
         "def test_homework_view_long_subject_and_attachment_do_not_overflow_width",
         "def test_normalise_item_replaces_literal_null_theme",
-        "def test_homework_composer_shown_only_for_active_assignments",
         "def test_homework_view_displays_subject_and_fuzzy_searches_middle_words"
       ],
       "depends_on": [],
@@ -1027,13 +1048,10 @@
         "def qapp",
         "def _sample_entries",
         "def test_homework_view_states_and_source_badge",
-        "def test_homework_master_detail_and_filtering",
-        "def test_homework_submit_and_overwrite_confirmation",
-        "def test_homework_filter_pills_exclusivity_sync_and_list_filtering",
-        "def test_homework_inspector_status_badge_and_feedback_card_visibility",
-        "def test_homework_submit_disabled_until_file_or_comment",
+        "def test_homework_card_grid_and_filtering",
+        "def test_homework_modal_submit_and_overwrite_confirmation",
+        "def test_homework_modal_feedback_and_submission_card",
         "def test_homework_subject_filter_and_pill_counts",
-        "def test_homework_submitted_entry_shows_own_submission",
         "def test_login_dialog_error_display_and_mode_switch",
         "def test_login_dialog_validation_loading_and_signals"
       ],

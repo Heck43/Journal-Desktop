@@ -12,10 +12,11 @@ from PySide6.QtCore import QEventLoop, Qt, QThreadPool, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QPushButton
 
+from ui.dashboard_view import DashboardView
 from ui.login_dialog import LoginDialog
 from ui.main_window import CommandPaletteDialog, MainWindow
 from ui.schedule_view import ScheduleEntry, ScheduleView
-from ui.theme import DARK_THEME, DEFAULT_THEME, LINEAR_DARK_THEME, apply_theme, build_stylesheet
+from ui.theme import DEFAULT_THEME, JOURNAL_LIGHT_THEME, apply_theme, build_stylesheet
 from ui.workers import AsyncWorker
 
 
@@ -52,6 +53,7 @@ def _run_worker_and_wait(worker: AsyncWorker, timeout_ms: int = 3000) -> None:
 def test_main_window_navigation_and_theme(qapp: QApplication) -> None:
     window = MainWindow()
     assert window.current_section_index() == 0
+    assert isinstance(window.dashboard_view(), DashboardView)
     assert isinstance(window.schedule_view(), ScheduleView)
 
     window.select_section(1)
@@ -59,6 +61,9 @@ def test_main_window_navigation_and_theme(qapp: QApplication) -> None:
 
     window.select_section(2)
     assert window.current_section_index() == 2
+
+    window.select_section(3)
+    assert window.current_section_index() == 3
 
     dlg = window.create_login_dialog("unlock")
     assert isinstance(dlg, LoginDialog)
@@ -215,23 +220,25 @@ def test_async_worker_reuses_persistent_event_loop(qapp: QApplication) -> None:
 
 
 def test_linear_dark_theme_tokens_and_stylesheet(qapp: QApplication) -> None:
-    assert DARK_THEME is LINEAR_DARK_THEME
-    assert DEFAULT_THEME is LINEAR_DARK_THEME
-    assert LINEAR_DARK_THEME.window_bg == "#0A0B0F"
-    assert LINEAR_DARK_THEME.accent == "#6366F1"
+    assert DEFAULT_THEME is JOURNAL_LIGHT_THEME
+    assert JOURNAL_LIGHT_THEME.window_bg == "#91BCB4"
+    assert JOURNAL_LIGHT_THEME.accent == "#00838F"
 
-    qss = build_stylesheet(LINEAR_DARK_THEME)
+    qss = build_stylesheet(JOURNAL_LIGHT_THEME)
     required_fragments = (
-        "#0A0B0F",
-        "#6366F1",
+        "#91BCB4",
+        "#00838F",
         "#navRail",
         "#topBar",
         "#cmdPalette",
+        "#dashCard",
+        "#hwCard",
+        "#hwModal",
+        "#calendarWeekday",
         "#weekToolbar",
         "#timelineSurface",
         "#daySummaryPanel",
         "#subjectMasteryPanel",
-        "#composerPanel",
         "QScrollBar:vertical",
         "QScrollBar::handle:vertical",
         "QScrollBar:horizontal",
@@ -247,29 +254,36 @@ def test_main_window_rail_top_bar_avatar_and_refresh(qapp: QApplication) -> None
     window = MainWindow()
 
     nav_items = window.findChildren(QPushButton, "navItem")
-    assert len(nav_items) == 3
+    # 4 sections + rail auth button
+    section_items = [btn for btn in nav_items if btn.property("active") in ("true", "false")]
+    assert len(section_items) == 4
 
     breadcrumb = window.findChild(QLabel, "breadcrumbLabel")
     avatar = window.findChild(QLabel, "avatarBadge")
     assert breadcrumb is not None
     assert avatar is not None
 
-    assert [btn.property("active") for btn in nav_items] == ["true", "false", "false"]
-    assert breadcrumb.text() == "ITTOP  /  Расписание"
+    assert [btn.property("active") for btn in section_items] == ["true", "false", "false", "false"]
+    assert breadcrumb.text() == "Journal  /  Главная"
 
-    nav_items[1].click()
+    section_items[1].click()
     assert window.current_section_index() == 1
-    assert [btn.property("active") for btn in nav_items] == ["false", "true", "false"]
-    assert breadcrumb.text() == "ITTOP  /  Оценки"
+    assert [btn.property("active") for btn in section_items] == ["false", "true", "false", "false"]
+    assert breadcrumb.text() == "Journal  /  Расписание"
 
-    nav_items[2].click()
+    section_items[2].click()
     assert window.current_section_index() == 2
-    assert [btn.property("active") for btn in nav_items] == ["false", "false", "true"]
-    assert breadcrumb.text() == "ITTOP  /  Домашние задания"
+    assert [btn.property("active") for btn in section_items] == ["false", "false", "true", "false"]
+    assert breadcrumb.text() == "Journal  /  Оценки"
+
+    section_items[3].click()
+    assert window.current_section_index() == 3
+    assert [btn.property("active") for btn in section_items] == ["false", "false", "false", "true"]
+    assert breadcrumb.text() == "Journal  /  Домашние задания"
 
     window.select_section(-1)
     window.select_section(99)
-    assert window.current_section_index() == 2
+    assert window.current_section_index() == 3
 
     assert avatar.text() == "?"
     window.set_profile_status("Не авторизован", "Войдите")
@@ -291,7 +305,7 @@ def test_main_window_rail_top_bar_avatar_and_refresh(qapp: QApplication) -> None
     window.progress_view().refresh_requested.connect(lambda: refreshes.append("progress"))
     window.homework_view().refresh_requested.connect(lambda: refreshes.append("homework"))
 
-    for idx, expected in enumerate(("schedule", "progress", "homework")):
+    for idx, expected in enumerate(("schedule", "progress", "homework"), start=1):
         window.select_section(idx)
         window._refresh_btn.click()
         assert refreshes == [expected]
@@ -371,7 +385,7 @@ def test_f5_shortcut_refreshes_only_active_view(qapp: QApplication) -> None:
     window.progress_view().refresh_requested.connect(lambda: refreshes.append("progress"))
     window.homework_view().refresh_requested.connect(lambda: refreshes.append("homework"))
 
-    for idx, expected in enumerate(("schedule", "progress", "homework")):
+    for idx, expected in enumerate(("schedule", "progress", "homework"), start=1):
         window.select_section(idx)
         QTest.keyClick(window, Qt.Key.Key_F5)
         qapp.processEvents()

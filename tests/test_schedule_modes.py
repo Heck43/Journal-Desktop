@@ -55,14 +55,18 @@ def test_schedule_view_month_grid_highlights_lesson_days_and_opens_day() -> None
     view.set_period(entries, source="online", updated_at="10:00")
     assert view._content_stack.currentWidget() is view._period_page
 
-    cells = view._period_host.findChildren(QPushButton, "calendarDay")
+    cells = [
+        c
+        for c in view._period_host.findChildren(QPushButton, "calendarDay")
+        if c.property("otherMonth") == "false"
+    ]
     assert len(cells) == 31
     with_lessons = [c for c in cells if c.property("lessons") == "true"]
     assert len(with_lessons) == 2
     assert any("2 пары" in c.text() for c in with_lessons)
     assert sum(1 for c in cells if c.property("active") == "true") == 1
 
-    target = next(c for c in cells if c.text().startswith("8\n"))
+    target = next(c for c in cells if c.text().startswith("8 "))
     target.click()
     assert view.view_mode() == "day"
     assert view.selected_date() == "2026-12-08"

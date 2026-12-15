@@ -118,12 +118,12 @@ def test_main_window_section_switch_animates_and_clears_effect(qapp: QApplicatio
     window.show()
     qapp.processEvents()
 
-    window.select_section(1)
-    assert window.current_section_index() == 1
-    assert window._stack_transition.is_running()
-
     window.select_section(2)
     assert window.current_section_index() == 2
+    assert window._stack_transition.is_running()
+
+    window.select_section(3)
+    assert window.current_section_index() == 3
     assert window.progress_view().graphicsEffect() is None
 
     _wait_ms(240)

@@ -1,4 +1,4 @@
-"""Centralized Linear Precision Dark palette tokens and QSS builder."""
+"""Centralized Journal Mint Light palette tokens and QSS builder."""
 
 from __future__ import annotations
 
@@ -9,39 +9,46 @@ from PySide6.QtWidgets import QApplication
 
 @dataclass(frozen=True, slots=True)
 class ThemeTokens:
-    window_bg: str = "#0A0B0F"
-    rail_bg: str = "#0E1016"
-    surface_bg: str = "#12141C"
-    surface_alt_bg: str = "#171A24"
-    border: str = "#1F2330"
-    border_strong: str = "#2B3144"
-    text_primary: str = "#EDEFF5"
-    text_secondary: str = "#9BA3B5"
-    text_muted: str = "#646C80"
-    accent: str = "#6366F1"
-    accent_hover: str = "#4F46E5"
-    accent_soft: str = "#1B1F3A"
+    window_bg: str = "#91BCB4"
+    rail_bg: str = "#1F2D3A"
+    rail_hover_bg: str = "#2B3E4F"
+    rail_text: str = "#D8E4EB"
+    rail_muted: str = "#8FA3B3"
+    topbar_bg: str = "#FFFFFF"
+    surface_bg: str = "#FFFFFF"
+    surface_alt_bg: str = "#F2F6F5"
+    border: str = "#DCE6E4"
+    border_strong: str = "#B6CAC6"
+    text_primary: str = "#1E293B"
+    text_secondary: str = "#475569"
+    text_muted: str = "#64748B"
+    accent: str = "#00838F"
+    accent_hover: str = "#006974"
+    accent_soft: str = "#E0F2F3"
     accent_text: str = "#FFFFFF"
-    success_bg: str = "#0E2920"
-    success_fg: str = "#34D399"
-    warning_bg: str = "#2B210E"
-    warning_fg: str = "#FBBF24"
-    error_bg: str = "#2E1318"
-    error_fg: str = "#F87171"
-    demo_bg: str = "#16223D"
-    demo_fg: str = "#93C5FD"
+    calendar_header_bg: str = "#007A8C"
+    calendar_active_bg: str = "#00B4D8"
+    calendar_empty_bg: str = "#9BBDB7"
+    neutral_footer_bg: str = "#5C6B7A"
+    success_bg: str = "#E0F2F1"
+    success_fg: str = "#00838F"
+    warning_bg: str = "#FEF3C7"
+    warning_fg: str = "#D97706"
+    error_bg: str = "#FEE2E2"
+    error_fg: str = "#D91B42"
+    demo_bg: str = "#E0F2FE"
+    demo_fg: str = "#0284C7"
     font_family: str = "Segoe UI"
     mono_font_family: str = "Cascadia Code, Consolas, monospace"
     font_size_pt: int = 10
 
 
-LINEAR_DARK_THEME = ThemeTokens()
-DARK_THEME = LINEAR_DARK_THEME
-DEFAULT_THEME = LINEAR_DARK_THEME
+JOURNAL_LIGHT_THEME = ThemeTokens()
+DEFAULT_THEME = JOURNAL_LIGHT_THEME
 
 
 def build_stylesheet(tokens: ThemeTokens = DEFAULT_THEME) -> str:
-    """Build the application-wide QSS from Linear Precision Dark tokens."""
+    """Build the application-wide QSS from Journal Mint Light tokens."""
     return f"""
 QWidget {{
     font-family: "{tokens.font_family}";
@@ -66,18 +73,19 @@ QScrollArea > QWidget > QWidget {{
 
 QWidget#navRail {{
     background-color: {tokens.rail_bg};
-    border-right: 1px solid {tokens.border};
+    border-right: 1px solid #16212B;
 }}
 
 QLabel#brandTitle {{
-    font-size: 11pt;
+    font-size: 13pt;
     font-weight: 700;
-    color: {tokens.text_primary};
-    letter-spacing: 0.3px;
+    font-style: italic;
+    color: #FFFFFF;
+    letter-spacing: 0.4px;
 }}
 
 QLabel#brandDot {{
-    background-color: {tokens.accent};
+    background-color: {tokens.calendar_active_bg};
     border-radius: 4px;
     min-width: 8px;
     max-width: 8px;
@@ -85,62 +93,87 @@ QLabel#brandDot {{
     max-height: 8px;
 }}
 
+QPushButton#railToggleBtn {{
+    background-color: transparent;
+    border: none;
+    border-radius: 5px;
+    color: {tokens.rail_muted};
+    font-size: 10pt;
+    font-weight: 700;
+    padding: 4px 6px;
+}}
+
+QPushButton#railToggleBtn:hover {{
+    background-color: {tokens.rail_hover_bg};
+    color: #FFFFFF;
+}}
+
 QPushButton#cmdTrigger {{
-    background-color: {tokens.surface_bg};
-    border: 1px solid {tokens.border};
+    background-color: {tokens.rail_hover_bg};
+    border: 1px solid #35495C;
     border-radius: 6px;
-    color: {tokens.text_muted};
+    color: {tokens.rail_muted};
     padding: 6px 10px;
     text-align: left;
     font-size: 9pt;
 }}
 
 QPushButton#cmdTrigger:hover {{
-    background-color: {tokens.surface_alt_bg};
-    border-color: {tokens.border_strong};
-    color: {tokens.text_secondary};
+    background-color: #32475B;
+    border-color: #49637A;
+    color: #FFFFFF;
 }}
 
 QPushButton#navItem {{
     background-color: transparent;
     border: none;
-    border-left: 2px solid transparent;
-    border-radius: 5px;
-    color: {tokens.text_secondary};
-    padding: 8px 10px;
+    border-bottom: 2px solid transparent;
+    border-radius: 6px;
+    color: {tokens.rail_text};
+    padding: 9px 10px;
     text-align: left;
     font-weight: 500;
 }}
 
 QPushButton#navItem:hover {{
-    background-color: {tokens.surface_bg};
-    color: {tokens.text_primary};
+    background-color: {tokens.rail_hover_bg};
+    color: #FFFFFF;
 }}
 
 QPushButton#navItem[active="true"] {{
-    background-color: {tokens.surface_alt_bg};
-    border-left: 2px solid {tokens.accent};
-    color: {tokens.text_primary};
+    background-color: {tokens.rail_hover_bg};
+    border-bottom: 2px solid #FFFFFF;
+    color: #FFFFFF;
     font-weight: 600;
 }}
 
+QLabel#navBadge {{
+    background-color: {tokens.error_fg};
+    color: #FFFFFF;
+    border-radius: 8px;
+    padding: 1px 6px;
+    font-size: 8pt;
+    font-weight: 700;
+    min-width: 16px;
+}}
+
 QFrame#accountDock {{
-    background-color: {tokens.surface_bg};
-    border: 1px solid {tokens.border};
+    background-color: #17232E;
+    border: 1px solid #2A3B4C;
     border-radius: 8px;
 }}
 
 QLabel#avatarBadge {{
-    background-color: {tokens.accent_soft};
-    border: 1px solid {tokens.border_strong};
-    border-radius: 15px;
-    color: {tokens.text_primary};
+    background-color: {tokens.accent};
+    border: 2px solid #FFFFFF;
+    border-radius: 16px;
+    color: #FFFFFF;
     font-size: 9pt;
     font-weight: 700;
-    min-width: 30px;
-    max-width: 30px;
-    min-height: 30px;
-    max-height: 30px;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
 }}
 
 QLabel#profileTitle {{
@@ -149,10 +182,21 @@ QLabel#profileTitle {{
     color: {tokens.text_primary};
 }}
 
+QLabel#railProfileTitle {{
+    font-size: 9pt;
+    font-weight: 600;
+    color: #FFFFFF;
+}}
+
+QLabel#railMutedText {{
+    font-size: 8.5pt;
+    color: {tokens.rail_muted};
+}}
+
 /* ---- Shell: Unified Top Bar & Status Bar ---- */
 
 QFrame#topBar {{
-    background-color: {tokens.rail_bg};
+    background-color: {tokens.topbar_bg};
     border-bottom: 1px solid {tokens.border};
 }}
 
@@ -164,7 +208,7 @@ QLabel#breadcrumbLabel {{
 }}
 
 QStatusBar, QStatusBar#statusBar {{
-    background-color: {tokens.rail_bg};
+    background-color: {tokens.topbar_bg};
     border-top: 1px solid {tokens.border};
     color: {tokens.text_muted};
     font-size: 9pt;
@@ -198,7 +242,7 @@ QListWidget#cmdPaletteList::item {{
 
 QListWidget#cmdPaletteList::item:selected {{
     background-color: {tokens.accent_soft};
-    color: {tokens.text_primary};
+    color: {tokens.accent};
     font-weight: 600;
 }}
 
@@ -210,10 +254,10 @@ QListWidget#cmdPaletteList::item:hover:!selected {{
 /* ---- Typography & Shared Feedback ---- */
 
 QLabel#pageTitle {{
-    font-size: 14pt;
+    font-size: 13pt;
     font-weight: 700;
     color: {tokens.text_primary};
-    letter-spacing: -0.2px;
+    letter-spacing: 0.4px;
 }}
 
 QLabel#sectionTitle {{
@@ -236,8 +280,8 @@ QLabel#errorLabel {{
 }}
 
 QLabel#sourceBadge, QLabel#pillBadge, QLabel#hwStatusBadge {{
-    border-radius: 5px;
-    padding: 3px 9px;
+    border-radius: 10px;
+    padding: 3px 10px;
     font-size: 8.5pt;
     font-weight: 600;
 }}
@@ -283,9 +327,15 @@ QLabel#hwStatusBadge[hwStatus="checked"] {{
     color: {tokens.success_fg};
 }}
 
+QLabel#hwStatusBadge[hwStatus="overdue"] {{
+    background-color: {tokens.error_bg};
+    color: {tokens.error_fg};
+}}
+
 /* ---- Shared Surfaces & Panels ---- */
 
 QFrame#statePanel,
+QFrame#dashCard,
 QFrame#weekToolbar,
 QFrame#timelineSurface,
 QFrame#daySummaryPanel,
@@ -294,15 +344,37 @@ QFrame#subjectMasteryPanel,
 QFrame#hwInspectorCard,
 QFrame#hwFeedbackCard,
 QFrame#composerPanel,
+QFrame#scheduleContainer,
 QFrame#loginCard {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
+    border-radius: 10px;
+}}
+
+QFrame#dashSubCard {{
+    background-color: {tokens.surface_alt_bg};
+    border: none;
     border-radius: 8px;
+}}
+
+QPushButton#dashBannerBtn {{
+    background-color: {tokens.accent};
+    border: none;
+    border-radius: 10px;
+    color: #FFFFFF;
+    font-size: 10pt;
+    font-weight: 600;
+    padding: 14px 16px;
+    text-align: left;
+}}
+
+QPushButton#dashBannerBtn:hover {{
+    background-color: {tokens.accent_hover};
 }}
 
 QFrame#loginCard {{
     border-color: {tokens.border_strong};
-    border-radius: 10px;
+    border-radius: 12px;
 }}
 
 QFrame#hwFeedbackCard {{
@@ -314,7 +386,7 @@ QFrame#metricTile {{
 }}
 
 QLabel#statValue {{
-    font-size: 16pt;
+    font-size: 18pt;
     font-weight: 700;
     color: {tokens.text_primary};
 }}
@@ -341,14 +413,14 @@ QPushButton#weekDayBtn:hover {{
 }}
 
 QPushButton#weekDayBtn[today="true"] {{
-    border-color: {tokens.border_strong};
-    color: {tokens.text_primary};
+    border-color: {tokens.accent};
+    color: {tokens.accent};
 }}
 
 QPushButton#weekDayBtn[active="true"] {{
-    background-color: {tokens.accent_soft};
+    background-color: {tokens.accent};
     border-color: {tokens.accent};
-    color: {tokens.text_primary};
+    color: #FFFFFF;
     font-weight: 600;
 }}
 
@@ -395,14 +467,242 @@ QLabel#lessonMeta {{
     color: {tokens.text_secondary};
 }}
 
-/* ---- Progress & Homework Views ---- */
+QPushButton#scheduleModeBtn {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 14px;
+    color: {tokens.text_secondary};
+    padding: 5px 16px;
+    font-size: 9pt;
+    font-weight: 600;
+}}
+
+QPushButton#scheduleModeBtn:hover {{
+    background-color: {tokens.surface_alt_bg};
+    border-color: {tokens.border_strong};
+    color: {tokens.text_primary};
+}}
+
+QPushButton#scheduleModeBtn[active="true"] {{
+    background-color: {tokens.accent};
+    border-color: {tokens.accent};
+    color: #FFFFFF;
+}}
+
+QLabel#periodLabel {{
+    font-size: 10.5pt;
+    font-weight: 700;
+    color: {tokens.text_primary};
+    letter-spacing: 0.4px;
+}}
+
+QLabel#calendarWeekday {{
+    background-color: {tokens.calendar_header_bg};
+    border-radius: 4px;
+    color: #FFFFFF;
+    padding: 6px 0;
+    font-size: 9pt;
+    font-weight: 700;
+}}
+
+QPushButton#calendarDay {{
+    background-color: {tokens.calendar_empty_bg};
+    border: none;
+    border-radius: 4px;
+    color: #FFFFFF;
+    text-align: left;
+    padding: 8px 10px;
+    min-height: 54px;
+    font-weight: 600;
+}}
+
+QPushButton#calendarDay:hover {{
+    border: 2px solid {tokens.accent};
+}}
+
+QPushButton#calendarDay[otherMonth="true"] {{
+    background-color: #FFFFFF;
+    border: 1px solid {tokens.border};
+    color: {tokens.text_muted};
+}}
+
+QPushButton#calendarDay[lessons="true"] {{
+    background-color: {tokens.calendar_active_bg};
+    border: none;
+    color: #FFFFFF;
+    font-weight: 700;
+}}
+
+QPushButton#calendarDay[today="true"] {{
+    border: 2px solid {tokens.accent};
+}}
+
+QPushButton#calendarDay[active="true"] {{
+    border: 2px solid {tokens.text_primary};
+}}
+
+QFrame#weekColumn {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 8px;
+}}
+
+QLabel#weekLessonCard {{
+    background-color: {tokens.accent_soft};
+    border: 1px solid #B7E1E4;
+    border-radius: 6px;
+    padding: 6px 8px;
+    color: {tokens.text_primary};
+}}
+
+/* ---- Homework Card Grid & Modal ---- */
+
+QFrame#hwCard {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border};
+    border-radius: 8px;
+}}
+
+QFrame#hwCard:hover {{
+    border-color: {tokens.accent};
+}}
+
+QLabel#hwCardSubject {{
+    font-size: 9pt;
+    font-weight: 600;
+    color: {tokens.text_secondary};
+}}
+
+QPushButton#hwInfoBtn {{
+    background-color: #CBD5E1;
+    border: none;
+    border-radius: 9px;
+    color: #FFFFFF;
+    font-size: 8.5pt;
+    font-weight: 700;
+    min-width: 18px;
+    max-width: 18px;
+    min-height: 18px;
+    max-height: 18px;
+    padding: 0px;
+}}
+
+QPushButton#hwInfoBtn:hover {{
+    background-color: {tokens.accent};
+}}
+
+QLabel#hwGradeCircle {{
+    border-radius: 26px;
+    min-width: 52px;
+    max-width: 52px;
+    min-height: 52px;
+    max-height: 52px;
+    font-size: 16pt;
+    font-weight: 700;
+    color: #FFFFFF;
+}}
+
+QLabel#hwGradeCircle[gradeTone="good"] {{
+    background-color: {tokens.accent};
+}}
+
+QLabel#hwGradeCircle[gradeTone="bad"] {{
+    background-color: {tokens.error_fg};
+}}
+
+QLabel#hwGradeCircle[gradeTone="neutral"] {{
+    background-color: {tokens.neutral_footer_bg};
+}}
+
+QLabel#hwDocBadge {{
+    background-color: #E2E8F0;
+    border-radius: 10px;
+    color: #64748B;
+    font-size: 16pt;
+    min-width: 52px;
+    max-width: 52px;
+    min-height: 52px;
+    max-height: 52px;
+}}
+
+QFrame#hwCardFooter {{
+    border: none;
+    border-bottom-left-radius: 7px;
+    border-bottom-right-radius: 7px;
+    background-color: {tokens.neutral_footer_bg};
+}}
+
+QFrame#hwCardFooter[hwBucket="overdue"] {{
+    background-color: {tokens.error_fg};
+}}
+
+QFrame#hwCardFooter[hwBucket="checked"] {{
+    background-color: {tokens.accent};
+}}
+
+QFrame#hwCardFooter[hwBucket="submitted"] {{
+    background-color: #0284C7;
+}}
+
+QFrame#hwCardFooter[hwBucket="active"] {{
+    background-color: {tokens.neutral_footer_bg};
+}}
+
+QLabel#hwFooterText {{
+    color: #FFFFFF;
+    font-size: 8pt;
+    font-weight: 600;
+}}
+
+QFrame#hwHoverOverlay {{
+    background-color: rgba(30, 41, 59, 190);
+    border-radius: 8px;
+}}
+
+QPushButton#hwOverlayBtn {{
+    background-color: #FFFFFF;
+    border: none;
+    border-radius: 16px;
+    color: {tokens.text_primary};
+    font-size: 11pt;
+    font-weight: 700;
+    min-width: 32px;
+    max-width: 32px;
+    min-height: 32px;
+    max-height: 32px;
+    padding: 0px;
+}}
+
+QPushButton#hwOverlayBtn:hover {{
+    background-color: {tokens.accent};
+    color: #FFFFFF;
+}}
+
+QDialog#hwModal {{
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border_strong};
+    border-radius: 10px;
+}}
+
+QFrame#hwDropZone {{
+    background-color: {tokens.surface_alt_bg};
+    border: 2px dashed {tokens.border_strong};
+    border-radius: 8px;
+}}
+
+QFrame#hwDropZone[dragActive="true"] {{
+    background-color: {tokens.accent_soft};
+    border-color: {tokens.accent};
+}}
+
+/* ---- Progress & Filter Controls ---- */
 
 QPushButton#filterPill {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
-    border-radius: 13px;
+    border-radius: 14px;
     color: {tokens.text_secondary};
-    padding: 4px 12px;
+    padding: 5px 14px;
     font-size: 9pt;
     font-weight: 500;
 }}
@@ -414,9 +714,9 @@ QPushButton#filterPill:hover {{
 }}
 
 QPushButton#filterPill[active="true"] {{
-    background-color: {tokens.accent_soft};
+    background-color: {tokens.accent};
     border-color: {tokens.accent};
-    color: {tokens.text_primary};
+    color: #FFFFFF;
     font-weight: 600;
 }}
 
@@ -429,14 +729,8 @@ QListWidget#hwList, QListWidget#subjectList {{
     padding: 4px;
 }}
 
-QListWidget#hwList::item {{
-    padding: 10px 12px;
-    border-radius: 6px;
-    border-bottom: 1px solid {tokens.border};
-    margin-bottom: 2px;
-}}
-
-QListWidget#subjectList::item {{
+QListWidget#hwList::item, QListWidget#subjectList::item {{
+    padding: 8px 10px;
     border-radius: 6px;
     border-bottom: 1px solid {tokens.border};
     margin-bottom: 2px;
@@ -444,15 +738,11 @@ QListWidget#subjectList::item {{
 
 QListWidget#hwList::item:selected, QListWidget#subjectList::item:selected {{
     background-color: {tokens.accent_soft};
+    color: {tokens.accent};
 }}
 
-QListWidget#subjectList::item:hover:!selected {{
+QListWidget#hwList::item:hover:!selected, QListWidget#subjectList::item:hover:!selected {{
     background-color: {tokens.surface_alt_bg};
-}}
-
-QListWidget#hwList::item:hover:!selected {{
-    background-color: {tokens.surface_alt_bg};
-    color: {tokens.text_primary};
 }}
 
 /* ---- Progress Bars ---- */
@@ -460,18 +750,18 @@ QListWidget#hwList::item:hover:!selected {{
 QProgressBar {{
     background-color: {tokens.surface_alt_bg};
     border: none;
-    border-radius: 2px;
-    height: 4px;
+    border-radius: 3px;
+    height: 6px;
     text-align: center;
 }}
 
 QProgressBar::chunk {{
     background-color: {tokens.accent};
-    border-radius: 2px;
+    border-radius: 3px;
 }}
 
 QProgressBar#masteryBar {{
-    background-color: {tokens.surface_alt_bg};
+    background-color: #E2ECEA;
     border-radius: 3px;
     height: 6px;
 }}
@@ -481,102 +771,26 @@ QProgressBar#masteryBar::chunk {{
     border-radius: 3px;
 }}
 
-QPushButton#scheduleModeBtn {{
-    background-color: {tokens.surface_bg};
-    border: 1px solid {tokens.border};
-    border-radius: 13px;
-    color: {tokens.text_secondary};
-    padding: 4px 14px;
-    font-size: 9pt;
-    font-weight: 500;
-}}
-
-QPushButton#scheduleModeBtn:hover {{
-    background-color: {tokens.surface_alt_bg};
-    border-color: {tokens.border_strong};
-    color: {tokens.text_primary};
-}}
-
-QPushButton#scheduleModeBtn[active="true"] {{
-    background-color: {tokens.accent_soft};
-    border-color: {tokens.accent};
-    color: {tokens.text_primary};
-    font-weight: 600;
-}}
-
-QLabel#periodLabel {{
-    font-size: 10pt;
-    font-weight: 600;
-    color: {tokens.text_primary};
-}}
-
-QLabel#calendarWeekday {{
-    background-color: {tokens.accent_soft};
-    border-radius: 4px;
-    color: {tokens.text_secondary};
-    padding: 5px 0;
-    font-size: 9pt;
-    font-weight: 600;
-}}
-
-QPushButton#calendarDay {{
-    background-color: {tokens.surface_bg};
-    border: 1px solid {tokens.border};
-    border-radius: 6px;
-    color: {tokens.text_muted};
-    text-align: left;
-    padding: 8px 10px;
-    min-height: 54px;
-}}
-
-QPushButton#calendarDay:hover {{
-    border-color: {tokens.border_strong};
-}}
-
-QPushButton#calendarDay[lessons="true"] {{
-    background-color: {tokens.accent_soft};
-    border-color: {tokens.accent};
-    color: {tokens.text_primary};
-}}
-
-QPushButton#calendarDay[today="true"] {{
-    border: 2px solid {tokens.success_fg};
-}}
-
-QPushButton#calendarDay[active="true"] {{
-    border: 2px solid {tokens.accent};
-}}
-
-QFrame#weekColumn {{
-    background-color: {tokens.surface_bg};
-    border: 1px solid {tokens.border};
-    border-radius: 8px;
-}}
-
-QLabel#weekLessonCard {{
-    background-color: {tokens.surface_alt_bg};
-    border: 1px solid {tokens.border};
-    border-radius: 6px;
-    padding: 6px 8px;
-    color: {tokens.text_primary};
-}}
-
 /* ---- Inputs & Controls ---- */
 
 QLineEdit, QComboBox, QPlainTextEdit {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
-    border-radius: 6px;
-    padding: 6px 10px;
+    border-radius: 14px;
+    padding: 6px 12px;
     color: {tokens.text_primary};
     selection-background-color: {tokens.accent_soft};
     selection-color: {tokens.text_primary};
 }}
 
+QPlainTextEdit {{
+    border-radius: 8px;
+}}
+
 QDateEdit {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
-    border-radius: 6px;
+    border-radius: 8px;
     padding: 5px 10px;
     min-width: 116px;
     color: {tokens.text_primary};
@@ -587,7 +801,7 @@ QLineEdit:focus, QDateEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{
 }}
 
 QLineEdit:disabled, QDateEdit:disabled, QComboBox:disabled, QPlainTextEdit:disabled {{
-    background-color: {tokens.window_bg};
+    background-color: {tokens.surface_alt_bg};
     color: {tokens.text_muted};
 }}
 
@@ -601,10 +815,10 @@ QComboBox::drop-down {{
 QComboBox QAbstractItemView, QListView#subjectCompleterPopup {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border_strong};
-    border-radius: 6px;
+    border-radius: 8px;
     color: {tokens.text_primary};
     selection-background-color: {tokens.accent_soft};
-    selection-color: {tokens.text_primary};
+    selection-color: {tokens.accent};
     outline: 0;
     padding: 4px;
 }}
@@ -635,9 +849,9 @@ QSplitter::handle:vertical {{
 QPushButton {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
-    border-radius: 6px;
+    border-radius: 8px;
     color: {tokens.text_primary};
-    padding: 6px 12px;
+    padding: 6px 14px;
 }}
 
 QPushButton:hover:!disabled {{
@@ -668,9 +882,21 @@ QPushButton#primaryButton:hover:!disabled {{
 }}
 
 QPushButton#primaryButton:disabled {{
-    background-color: {tokens.accent_soft};
-    border-color: {tokens.border};
-    color: {tokens.text_muted};
+    background-color: #CBD5E1;
+    border-color: #CBD5E1;
+    color: #FFFFFF;
+}}
+
+QPushButton#secondaryMutedButton {{
+    background-color: #94A3B8;
+    border-color: #94A3B8;
+    color: #FFFFFF;
+    font-weight: 600;
+}}
+
+QPushButton#secondaryMutedButton:hover:!disabled {{
+    background-color: #64748B;
+    border-color: #64748B;
 }}
 
 QPushButton#linkButton {{
@@ -682,11 +908,11 @@ QPushButton#linkButton {{
 }}
 
 QPushButton#linkButton:hover {{
-    color: {tokens.text_primary};
+    color: {tokens.accent_hover};
     text-decoration: underline;
 }}
 
-/* ---- Borderless Precision Table ---- */
+/* ---- Clean Table ---- */
 
 QTableWidget {{
     background-color: {tokens.surface_bg};
@@ -709,8 +935,8 @@ QTableWidget::item:selected {{
 }}
 
 QHeaderView::section {{
-    background-color: {tokens.rail_bg};
-    color: {tokens.text_muted};
+    background-color: {tokens.surface_alt_bg};
+    color: {tokens.text_secondary};
     border: none;
     border-bottom: 1px solid {tokens.border};
     padding: 8px 12px;
@@ -720,7 +946,7 @@ QHeaderView::section {{
 }}
 
 QTableCornerButton::section {{
-    background-color: {tokens.rail_bg};
+    background-color: {tokens.surface_alt_bg};
     border: none;
     border-bottom: 1px solid {tokens.border};
 }}
@@ -778,5 +1004,5 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
 
 
 def apply_theme(app: QApplication, tokens: ThemeTokens = DEFAULT_THEME) -> None:
-    """Apply the centralized Linear Precision Dark stylesheet to a QApplication."""
+    """Apply the centralized Journal Mint Light stylesheet to a QApplication."""
     app.setStyleSheet(build_stylesheet(tokens))

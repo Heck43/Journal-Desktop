@@ -9,7 +9,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import httpx
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QFrame
 
 from api.client import JournalApiClient
 from api.schemas import DiaryAssignment, DiaryAttachment
@@ -17,7 +17,7 @@ from services.homework_service import HomeworkService
 from storage.cache import LocalCacheStore
 from storage.vault import EncryptedCredentialsVault
 from ui.controller import AppController
-from ui.homework_view import HomeworkEntry, HomeworkView
+from ui.homework_view import HomeworkEntry, HomeworkSubmitDialog, HomeworkView
 from ui.main_window import MainWindow
 
 
@@ -39,24 +39,18 @@ def test_homework_view_drafts_preserve_per_assignment_and_clear() -> None:
     ]
     view.set_entries(entries, source="online")
 
-    # Edit draft on hw-1 and switch to hw-2 (should flush hw-1 draft immediately)
-    view._comment_edit.setPlainText("Мой черновик по Python")
-    view._list.setCurrentRow(1)
+    view._schedule_draft_emit("hw-1", "Мой черновик по Python", "")
+    view._emit_pending_draft()
 
     assert ("hw-1", "Мой черновик по Python", "") in emitted
-    assert view._comment_edit.toPlainText() == ""
+    assert view._drafts["hw-1"] == ("Мой черновик по Python", "")
 
-    # Edit draft on hw-2 and switch back to hw-1 -> hw-1 draft restored
-    view._comment_edit.setPlainText("SELECT * FROM users;")
-    view._list.setCurrentRow(0)
+    dlg = HomeworkSubmitDialog(entries[0], *view._drafts["hw-1"], view)
+    assert dlg._comment_edit.toPlainText() == "Мой черновик по Python"
+    dlg.close()
 
-    assert view._comment_edit.toPlainText() == "Мой черновик по Python"
-    assert not view._draft_status_label.isHidden()
-
-    # Clear draft on hw-1
     view.clear_draft("hw-1")
-    assert view._comment_edit.toPlainText() == ""
-    assert view._draft_status_label.isHidden()
+    assert "hw-1" not in view._drafts
     view.close()
 
 
@@ -91,8 +85,8 @@ def test_controller_persists_and_restores_homework_drafts_in_sqlite(tmp_path: Pa
         cache=cache,
     )
     hw_view1 = win1.homework_view()
-    hw_view1._comment_edit.setPlainText("Сохранённый ответ до перезапуска")
-    hw_view1._flush_draft()
+    hw_view1._schedule_draft_emit("hw-draft-1", "Сохранённый ответ до перезапуска", "")
+    hw_view1._emit_pending_draft()
     win1.close()
     del ctrl1
 
@@ -105,12 +99,9 @@ def test_controller_persists_and_restores_homework_drafts_in_sqlite(tmp_path: Pa
     )
     try:
         hw_view2 = win2.homework_view()
-        assert hw_view2._comment_edit.toPlainText() == "Сохранённый ответ до перезапуска"
-        assert not hw_view2._preview_attachment_btn.isHidden()
-        assert hw_view2.selected_entry() is not None
-        # download_url is intentionally excluded from serialized SQLite cache for security
-        assert hw_view2.selected_entry().attachment_name == "guide.txt"
-        assert hw_view2.selected_entry().attachment_url == ""
+        assert hw_view2._drafts.get("hw-draft-1") == ("Сохранённый ответ до перезапуска", "")
+        assert hw_view2.entries()[0].attachment_name == "guide.txt"
+        assert hw_view2.entries()[0].attachment_url == ""
         assert not ctrl2.is_demo_mode
     finally:
         win2.close()
@@ -166,42 +157,32 @@ async def test_homework_service_inspect_attachment_extracts_text() -> None:
 
 def test_homework_view_attachment_preview_signal_and_dialog() -> None:
     _qapp()
-    view = HomeworkView()
+    entry = HomeworkEntry(
+        "hw-att",
+        "Python",
+        "С вложением",
+        "2026-12-20",
+        "Активно",
+        "Изучи файл",
+        attachment_name="spec.txt",
+        attachment_url="https://journal.top-academy.ru/files/spec.txt",
+    )
+    dlg = HomeworkSubmitDialog(entry)
     requests: list[tuple[str, str, str]] = []
-    view.attachment_preview_requested.connect(
+    opened: list[tuple[str, str, str]] = []
+    dlg.attachment_preview_requested.connect(
         lambda aid, name, url: requests.append((aid, name, url))
     )
-
-    view.set_entries(
-        [
-            HomeworkEntry(
-                "hw-att",
-                "Python",
-                "С вложением",
-                "2026-12-20",
-                "Активно",
-                "Изучи файл",
-                attachment_name="spec.txt",
-                attachment_url="https://journal.top-academy.ru/files/spec.txt",
-            )
-        ],
-        source="online",
-    )
-    assert not view._preview_attachment_btn.isHidden()
-    view._preview_attachment_btn.click()
-    assert requests == [("hw-att", "spec.txt", "https://journal.top-academy.ru/files/spec.txt")]
-
-    dlg = view.show_attachment_preview("spec.txt", "Содержимое файла")
-    assert dlg.windowTitle() == "Вложение: spec.txt"
-    dlg.close()
-
-    opened: list[tuple[str, str, str]] = []
-    view.attachment_open_requested.connect(
+    dlg.attachment_open_requested.connect(
         lambda aid, name, url: opened.append((aid, name, url))
     )
-    view._open_attachment_btn.click()
+
+    dlg._preview_btn.click()
+    assert requests == [("hw-att", "spec.txt", "https://journal.top-academy.ru/files/spec.txt")]
+
+    dlg._open_btn.click()
     assert opened == [("hw-att", "spec.txt", "https://journal.top-academy.ru/files/spec.txt")]
-    view.close()
+    dlg.close()
 
 
 @pytest.mark.asyncio
@@ -253,10 +234,9 @@ def test_homework_view_long_subject_and_attachment_do_not_overflow_width() -> No
     )
     app.processEvents()
 
-    assert view._attachment_bar.isVisible()
-    assert view._submit_btn.isVisible()
-    assert view._open_attachment_btn.geometry().right() <= view.width()
-    assert view._submit_btn.geometry().right() <= view.width()
+    cards = view.findChildren(QFrame, "hwCard")
+    assert len(cards) == 1
+    assert cards[0].width() <= 180
     view.close()
 
 
@@ -266,39 +246,6 @@ def test_normalise_item_replaces_literal_null_theme() -> None:
     item = _normalise_item({"id": 101, "name_spec": "Английский", "theme": "null"})
     assert item is not None
     assert item.title == "Домашнее задание"
-
-
-def test_homework_composer_shown_only_for_active_assignments() -> None:
-    _qapp()
-    view = HomeworkView()
-    view.show()
-    view.set_entries(
-        [
-            HomeworkEntry("a", "Python", "Активное", "2026-12-20", "Активно", "Текст"),
-            HomeworkEntry("s", "Python", "Сданное", "2026-12-20", "Сдано", "Текст"),
-            HomeworkEntry(
-                "c", "Python", "Проверенное", "2026-12-20", "Проверено", "Текст", grade="12"
-            ),
-        ],
-        source="online",
-    )
-    composer = view._composer_panel
-
-    view._list.setCurrentRow(0)
-    assert composer.isVisible()
-    assert view._submit_btn.isVisible()
-
-    view._list.setCurrentRow(1)
-    assert not composer.isVisible()
-    assert not view._submit_btn.isVisible()
-
-    view._list.setCurrentRow(2)
-    assert not composer.isVisible()
-    assert view._feedback_card.isVisible()
-
-    view._list.setCurrentRow(0)
-    assert composer.isVisible()
-    view.close()
 
 
 def test_homework_view_displays_subject_and_fuzzy_searches_middle_words() -> None:
@@ -312,19 +259,12 @@ def test_homework_view_displays_subject_and_fuzzy_searches_middle_words() -> Non
         source="online",
     )
 
-    first_item = view._list.item(0)
-    assert first_item is not None
-    assert first_item.text().startswith("●  Эссе\nОсновы философии")
-
-    # Middle substring match
     view._search_input.setText("философии")
     assert view.visible_count() == 1
-    assert view.selected_entry() is not None
-    assert view.selected_entry().assignment_id == "1"
+    assert view.filtered_entries()[0].assignment_id == "1"
 
     # Typo-tolerant match ("филосовия" -> "Основы философии")
     view._search_input.setText("филосовия")
     assert view.visible_count() == 1
-    assert view.selected_entry() is not None
-    assert view.selected_entry().assignment_id == "1"
+    assert view.filtered_entries()[0].assignment_id == "1"
     view.close()
