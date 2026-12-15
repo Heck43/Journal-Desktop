@@ -8,7 +8,7 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import Literal
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, QStringListModel, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, QStringListModel, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCompleter,
@@ -59,7 +59,8 @@ _SOURCE_LABELS: dict[SourceStatus, str] = {
     "cache": "Кэш",
     "offline": "Оффлайн",
 }
-_CARD_WIDTH = 178
+_CARD_WIDTH = 200
+_CARD_MAX_WIDTH = 280
 _CARD_HEIGHT = 242
 _CARD_GAP = 14
 
@@ -463,10 +464,15 @@ class _HomeworkCard(QFrame):
     open_modal_requested = Signal(HomeworkEntry)
     download_requested = Signal(HomeworkEntry)
 
-    def __init__(self, entry: HomeworkEntry, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        entry: HomeworkEntry,
+        card_width: int = _CARD_WIDTH,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
         self.setObjectName("hwCard")
-        self.setFixedSize(_CARD_WIDTH, _CARD_HEIGHT)
+        self.setFixedSize(card_width, _CARD_HEIGHT)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._entry = entry
 
@@ -477,7 +483,9 @@ class _HomeworkCard(QFrame):
         subj_lbl.setObjectName("hwCardSubject")
         subj_lbl.setWordWrap(False)
         metrics = subj_lbl.fontMetrics()
-        subj_lbl.setText(metrics.elidedText(entry.subject, Qt.TextElideMode.ElideRight, 122))
+        subj_lbl.setText(
+            metrics.elidedText(entry.subject, Qt.TextElideMode.ElideRight, max(80, card_width - 52))
+        )
 
         info_btn = QPushButton("i")
         info_btn.setObjectName("hwInfoBtn")
@@ -574,7 +582,7 @@ class _HomeworkCard(QFrame):
         # Hover overlay (hidden until mouse enters)
         self._overlay = QFrame(self)
         self._overlay.setObjectName("hwHoverOverlay")
-        self._overlay.setGeometry(0, 0, _CARD_WIDTH, _CARD_HEIGHT - 36)
+        self._overlay.setGeometry(0, 0, card_width, _CARD_HEIGHT - 36)
         overlay_layout = QVBoxLayout(self._overlay)
         overlay_layout.setContentsMargins(10, 10, 10, 10)
         overlay_layout.setSpacing(8)
@@ -639,6 +647,7 @@ class HomeworkView(QWidget):
         self._drafts: dict[str, tuple[str, str]] = {}
         self._attachment_loading = False
         self._active_modal: HomeworkSubmitDialog | None = None
+        self._last_layout_dims: tuple[int, int] = (0, 0)
 
         self._draft_timer = QTimer(self)
         self._draft_timer.setSingleShot(True)
@@ -749,6 +758,7 @@ class HomeworkView(QWidget):
         self._scroll_area.setWidgetResizable(True)
         self._scroll_area.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll_area.setWidget(self._sections_host)
+        self._scroll_area.viewport().installEventFilter(self)
         install_smooth_scroll(self._scroll_area)
 
         self._stack.addWidget(self._loading_page)
@@ -984,13 +994,16 @@ class HomeworkView(QWidget):
                 widget.setParent(None)
                 widget.deleteLater()
 
-    def _columns_for_width(self) -> int:
+    def _grid_geometry(self) -> tuple[int, int]:
         avail = max(_CARD_WIDTH, self._scroll_area.viewport().width() - 24)
-        return max(1, (avail + _CARD_GAP) // (_CARD_WIDTH + _CARD_GAP))
+        cols = max(1, (avail + _CARD_GAP) // (_CARD_WIDTH + _CARD_GAP))
+        card_w = min(_CARD_MAX_WIDTH, max(_CARD_WIDTH, (avail - _CARD_GAP * (cols - 1)) // cols))
+        return cols, card_w
 
     def _rebuild_grid(self) -> None:
         self._clear_sections()
         if not self._filtered:
+            self._last_layout_dims = (0, 0)
             self._empty_label.setText("По выбранным фильтрам заданий не найдено.")
             self._stack.setCurrentWidget(self._empty_page)
             return
@@ -1010,7 +1023,8 @@ class HomeworkView(QWidget):
             ("submitted", "На проверке"),
             ("checked", "Проверено"),
         ]
-        cols = self._columns_for_width()
+        cols, card_w = self._grid_geometry()
+        self._last_layout_dims = (cols, card_w)
         for bucket, label in titles:
             items = groups[bucket]
             if not items:
@@ -1025,7 +1039,7 @@ class HomeworkView(QWidget):
             grid.setHorizontalSpacing(_CARD_GAP)
             grid.setVerticalSpacing(_CARD_GAP)
             for idx, entry in enumerate(items):
-                card = _HomeworkCard(entry)
+                card = _HomeworkCard(entry, card_width=card_w)
                 card.open_modal_requested.connect(self.open_assignment_modal)
                 card.download_requested.connect(self._on_card_download)
                 grid.addWidget(card, idx // cols, idx % cols, Qt.AlignmentFlag.AlignLeft)
@@ -1035,10 +1049,24 @@ class HomeworkView(QWidget):
         self._sections_layout.addStretch(1)
         self._stack.setCurrentWidget(self._scroll_area)
 
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            watched is self._scroll_area.viewport()
+            and event.type() == QEvent.Type.Resize
+            and self._state == "data"
+            and self._filtered
+        ):
+            dims = self._grid_geometry()
+            if dims != self._last_layout_dims:
+                self._rebuild_grid()
+        return super().eventFilter(watched, event)
+
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         if self._state == "data" and self._filtered:
-            self._rebuild_grid()
+            dims = self._grid_geometry()
+            if dims != self._last_layout_dims:
+                self._rebuild_grid()
 
     def _on_card_download(self, entry: HomeworkEntry) -> None:
         self._selected_id = entry.assignment_id

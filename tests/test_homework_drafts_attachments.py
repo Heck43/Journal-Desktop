@@ -236,7 +236,8 @@ def test_homework_view_long_subject_and_attachment_do_not_overflow_width() -> No
 
     cards = view.findChildren(QFrame, "hwCard")
     assert len(cards) == 1
-    assert cards[0].width() <= 180
+    assert cards[0].width() <= 280
+    assert cards[0].width() == view._grid_geometry()[1]
     view.close()
 
 

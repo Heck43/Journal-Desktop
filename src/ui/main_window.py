@@ -314,11 +314,6 @@ class MainWindow(QMainWindow):
         self._cmd_trigger.clicked.connect(self.open_command_palette)
 
         self._nav_buttons: list[QPushButton] = []
-        self._hw_badge = QLabel()
-        self._hw_badge.setObjectName("navBadge")
-        self._hw_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._hw_badge.hide()
-
         nav_group = QVBoxLayout()
         nav_group.setContentsMargins(0, 0, 0, 0)
         nav_group.setSpacing(6)
@@ -332,16 +327,13 @@ class MainWindow(QMainWindow):
             btn.setProperty("active", "false")
             btn.clicked.connect(lambda _checked=False, idx=index: self.select_section(idx))
             self._nav_buttons.append(btn)
+            nav_group.addWidget(btn)
 
-            if index == 3:
-                row = QHBoxLayout()
-                row.setContentsMargins(0, 0, 0, 0)
-                row.setSpacing(4)
-                row.addWidget(btn, 1)
-                row.addWidget(self._hw_badge, 0, Qt.AlignmentFlag.AlignVCenter)
-                nav_group.addLayout(row)
-            else:
-                nav_group.addWidget(btn)
+        self._hw_badge = QLabel(self._nav_buttons[3])
+        self._hw_badge.setObjectName("navBadge")
+        self._hw_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._hw_badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._hw_badge.hide()
 
         self._rail_auth_btn = QPushButton("Аккаунт")
         self._rail_auth_btn.setObjectName("navItem")
@@ -382,6 +374,23 @@ class MainWindow(QMainWindow):
             self._rail_auth_btn.setText("")
             for btn in self._nav_buttons:
                 btn.setText("")
+        self._position_hw_badge()
+
+    def _position_hw_badge(self) -> None:
+        if self._hw_badge.isHidden():
+            return
+        self._hw_badge.adjustSize()
+        btn = self._nav_buttons[3]
+        bw = max(18, self._hw_badge.sizeHint().width())
+        bh = max(16, self._hw_badge.sizeHint().height())
+        self._hw_badge.resize(bw, bh)
+        btn_w = (_RAIL_EXPANDED_W - 20) if self._rail_expanded else (_RAIL_COLLAPSED_W - 20)
+        btn_h = max(36, btn.height())
+        if self._rail_expanded:
+            self._hw_badge.move(btn_w - bw - 8, (btn_h - bh) // 2)
+        else:
+            self._hw_badge.move(btn_w - bw - 2, 2)
+        self._hw_badge.raise_()
 
     def _build_top_bar(self) -> QFrame:
         bar = QFrame()
@@ -475,6 +484,7 @@ class MainWindow(QMainWindow):
         if count > 0:
             self._hw_badge.setText(str(count))
             self._hw_badge.show()
+            self._position_hw_badge()
         else:
             self._hw_badge.hide()
 

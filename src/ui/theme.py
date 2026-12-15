@@ -667,7 +667,10 @@ QLabel#hwFooterText {{
 
 QFrame#hwHoverOverlay {{
     background-color: rgba(15, 23, 42, 210);
-    border-radius: 8px;
+    border-top-left-radius: 7px;
+    border-top-right-radius: 7px;
+    border-bottom-left-radius: 0px;
+    border-bottom-right-radius: 0px;
 }}
 
 QPushButton#hwOverlayBtn {{
