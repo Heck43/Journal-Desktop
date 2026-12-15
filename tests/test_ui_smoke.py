@@ -393,3 +393,48 @@ def test_f5_shortcut_refreshes_only_active_view(qapp: QApplication) -> None:
         refreshes.clear()
 
     window.close()
+
+
+def test_antislop_ui_polish_and_affordances(qapp: QApplication) -> None:
+    from ui.homework_view import HomeworkEntry, HomeworkSubmitDialog
+    from ui.progress_view import ProgressEntry
+
+    window = MainWindow()
+    # Collapsed account button uses a real icon, not a fallback glyph, and redundant refresh buttons are hidden.
+    assert not window._rail_auth_btn.icon().isNull()
+    assert window._rail_auth_btn.text() == ""
+    assert window.dashboard_view()._refresh_btn.isHidden()
+    assert window.schedule_view()._refresh_btn.isHidden()
+    assert window.progress_view()._refresh_btn.isHidden()
+    assert window.homework_view()._refresh_btn.isHidden()
+
+    # Schedule navigation arrows have iconNavBtn styling so glyphs are never clipped.
+    sched = window.schedule_view()
+    assert sched._prev_day_btn.objectName() == "iconNavBtn"
+    assert sched._next_day_btn.objectName() == "iconNavBtn"
+    assert sched._period_prev_btn.objectName() == "iconNavBtn"
+    assert sched._period_next_btn.objectName() == "iconNavBtn"
+
+    # Progress subject rows reserve enough vertical space to prevent clipping.
+    prog = window.progress_view()
+    prog.set_entries([ProgressEntry(date="2026-12-07", subject="Системное программирование", grade="5", attendance="Присутствовал")])
+    item = prog.subject_list().item(0)
+    widget = prog.subject_list().itemWidget(item)
+    assert item is not None and widget is not None
+    assert item.sizeHint().height() >= widget.sizeHint().height()
+
+    # Homework modal uses "Закрыть" instead of "Отклонить".
+    dlg = HomeworkSubmitDialog(
+        HomeworkEntry(
+            assignment_id="1",
+            subject="Системное программирование",
+            title="Синхронизация",
+            deadline="2026-12-20",
+            status="Проверено",
+            description="Описание",
+        ),
+        parent=window,
+    )
+    assert dlg._cancel_btn.text() == "Закрыть"
+    dlg.close()
+    window.close()

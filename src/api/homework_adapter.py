@@ -123,7 +123,7 @@ def _normalise_item(item: Any) -> DiaryAssignment | None:
 
     if attachments:
         instruction_parts.append(
-            "В задании есть вложение — используйте кнопки «Открыть файл» или «Текст» выше."
+            "В задании есть вложение. Используйте кнопки «Просмотреть» или «Открыть файл» ниже."
         )
 
     raw_due_date = _get_field(item, "completion_time") or _get_field(item, "overdue_time")
@@ -427,7 +427,7 @@ class TopAcademyAdapter:
             )
 
         if not (0 <= spent_hour <= 99 and 0 <= spent_min <= 59):
-            raise ValueError("spent_hour должен быть 0..99, spent_min — 0..59")
+            raise ValueError("spent_hour должен быть 0..99, spent_min: 0..59")
 
         async def find_task() -> dict[str, Any] | None:
             for page in range(1, 21):

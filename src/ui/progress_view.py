@@ -184,7 +184,7 @@ class ProgressView(QWidget):
         self._source_badge.setObjectName("sourceBadge")
         self._source_badge.hide()
         self._updated_label = QLabel()
-        self._updated_label.setObjectName("mutedText")
+        self._updated_label.setObjectName("headerMetaText")
         self._updated_label.hide()
         self._refresh_btn = QPushButton("Обновить")
         self._refresh_btn.clicked.connect(self.refresh_requested.emit)
@@ -569,8 +569,10 @@ class ProgressView(QWidget):
 
     def _add_subject_row(self, key: str | None, stats: _SubjectStats) -> None:
         widget = self._build_subject_row(stats)
+        widget.adjustSize()
+        hint = widget.sizeHint().expandedTo(widget.minimumSizeHint())
         item = QListWidgetItem()
-        item.setSizeHint(QSize(0, widget.sizeHint().height()))
+        item.setSizeHint(QSize(0, hint.height() + 4))
         item.setToolTip(stats.subject)
         self._subject_list.addItem(item)
         self._subject_list.setItemWidget(item, widget)
@@ -581,8 +583,8 @@ class ProgressView(QWidget):
         row.setObjectName("subjectRow")
         row.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         layout = QVBoxLayout(row)
-        layout.setContentsMargins(10, 8, 10, 8)
-        layout.setSpacing(4)
+        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setSpacing(5)
 
         top = QHBoxLayout()
         top.setSpacing(8)

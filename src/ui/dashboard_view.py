@@ -66,17 +66,17 @@ class _SparklineWidget(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         rect = self.rect()
-        left_pad = 30
+        left_pad = 34
         right_pad = 14
         top_pad = 12
-        bottom_pad = 22
+        bottom_pad = 26
         plot_w = max(10, rect.width() - left_pad - right_pad)
         plot_h = max(10, rect.height() - top_pad - bottom_pad)
 
         # Horizontal grid lines
         grid_pen = QPen(QColor("#E2ECEA"), 1)
-        label_pen = QPen(QColor("#94A3B8"), 1)
-        steps = 4
+        label_pen = QPen(QColor("#64748B"), 1)
+        steps = 5 if (self._y_min == 0.0 and self._y_max == 5.0) else 4
         span = max(1.0, self._y_max - self._y_min)
         for idx in range(steps + 1):
             ratio = idx / steps
@@ -87,15 +87,15 @@ class _SparklineWidget(QWidget):
             painter.setPen(label_pen)
             painter.drawText(
                 2,
-                int(y - 6),
-                left_pad - 6,
+                int(y - 7),
+                left_pad - 8,
                 14,
                 Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter,
                 f"{val:.0f}",
             )
 
         if not self._points:
-            painter.setPen(QColor("#94A3B8"))
+            painter.setPen(QColor("#64748B"))
             painter.drawText(
                 left_pad,
                 top_pad,
@@ -106,9 +106,22 @@ class _SparklineWidget(QWidget):
             )
             return
 
+        # Downsample dense series (>45 points) so the trend line stays legible.
+        series = self._points
+        if len(series) > 45:
+            bucket_size = len(series) / 40.0
+            sampled: list[tuple[str, float]] = []
+            for i in range(40):
+                start = int(i * bucket_size)
+                end = max(start + 1, int((i + 1) * bucket_size))
+                chunk = series[start:end]
+                avg_val = sum(v for _, v in chunk) / len(chunk)
+                sampled.append((chunk[len(chunk) // 2][0], avg_val))
+            series = sampled
+
         coords: list[QPointF] = []
-        count = len(self._points)
-        for idx, (_, val) in enumerate(self._points):
+        count = len(series)
+        for idx, (_, val) in enumerate(series):
             x = left_pad + (plot_w * 0.5 if count == 1 else plot_w * (idx / (count - 1)))
             clamped = max(self._y_min, min(self._y_max, val))
             norm = (clamped - self._y_min) / span
@@ -129,20 +142,22 @@ class _SparklineWidget(QWidget):
         painter.setPen(QPen(self._line_color, 2.2))
         painter.drawPath(path)
 
-        # Draw subtle dots at actual points
-        painter.setBrush(self._line_color)
-        for pt in coords:
-            painter.drawEllipse(pt, 2.5, 2.5)
+        # Draw dots only for sparse series so dense timelines do not turn into blobs.
+        if len(self._points) <= 45:
+            painter.setBrush(self._line_color)
+            for pt in coords:
+                painter.drawEllipse(pt, 2.5, 2.5)
 
-        # X-axis labels (up to 6 evenly spaced)
-        painter.setPen(QColor("#94A3B8"))
+        # X-axis labels (up to 6 evenly spaced, clamped away from Y-axis)
+        painter.setPen(QColor("#64748B"))
         step = max(1, (count - 1) // 5) if count > 6 else 1
         for idx in range(0, count, step):
-            label = self._points[idx][0]
-            x = coords[idx].x()
+            label = series[idx][0]
+            raw_x = int(coords[idx].x() - 24)
+            clamped_x = max(left_pad, min(rect.width() - 48, raw_x))
             painter.drawText(
-                int(x - 24),
-                int(top_pad + plot_h + 4),
+                clamped_x,
+                int(top_pad + plot_h + 6),
                 48,
                 16,
                 Qt.AlignmentFlag.AlignCenter,
@@ -168,7 +183,7 @@ class DashboardView(QWidget):
         self._source_badge.hide()
 
         self._updated_label = QLabel()
-        self._updated_label.setObjectName("mutedText")
+        self._updated_label.setObjectName("headerMetaText")
         self._updated_label.hide()
 
         self._refresh_btn = QPushButton("Обновить")

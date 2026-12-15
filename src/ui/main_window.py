@@ -100,6 +100,9 @@ def _make_nav_icon(kind: str) -> QIcon:
         painter.drawLine(QPointF(5.5, 11.5), QPointF(8.0, 8.5))
         painter.drawLine(QPointF(8.0, 8.5), QPointF(10.5, 10.0))
         painter.drawLine(QPointF(10.5, 10.0), QPointF(13.0, 6.0))
+    elif kind == "account":
+        painter.drawEllipse(QRectF(6.0, 2.5, 6.0, 6.0))
+        painter.drawArc(QRectF(3.0, 10.0, 12.0, 9.0), 0, 180 * 16)
     else:
         # Homework document icon
         painter.drawRoundedRect(QRectF(3.5, 2.0, 11, 14), 2, 2)
@@ -248,6 +251,16 @@ class MainWindow(QMainWindow):
         self._stack.addWidget(self._homework_view)
         self._stack_transition = StackFadeTransition(self._stack, duration_ms=170)
 
+        for view in (
+            self._dashboard_view,
+            self._schedule_view,
+            self._progress_view,
+            self._homework_view,
+        ):
+            refresh_btn = getattr(view, "_refresh_btn", None)
+            if refresh_btn is not None:
+                refresh_btn.hide()
+
         workspace = QWidget()
         workspace_layout = QVBoxLayout(workspace)
         workspace_layout.setContentsMargins(0, 0, 0, 0)
@@ -332,6 +345,8 @@ class MainWindow(QMainWindow):
 
         self._rail_auth_btn = QPushButton("Аккаунт")
         self._rail_auth_btn.setObjectName("navItem")
+        self._rail_auth_btn.setIcon(_make_nav_icon("account"))
+        self._rail_auth_btn.setIconSize(QSize(18, 18))
         self._rail_auth_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._rail_auth_btn.setToolTip("Войти / Разблокировать аккаунт")
         self._rail_auth_btn.clicked.connect(self.login_requested.emit)
@@ -356,7 +371,7 @@ class MainWindow(QMainWindow):
             self._brand_title.show()
             self._cmd_trigger.show()
             self._rail_toggle_btn.setText("‹")
-            self._rail_auth_btn.setText("Войти / Аккаунт")
+            self._rail_auth_btn.setText("  Войти / Аккаунт")
             for idx, btn in enumerate(self._nav_buttons):
                 btn.setText(f"  {_SECTIONS[idx][0]}")
         else:
@@ -364,7 +379,7 @@ class MainWindow(QMainWindow):
             self._brand_title.hide()
             self._cmd_trigger.hide()
             self._rail_toggle_btn.setText("›")
-            self._rail_auth_btn.setText("⎆")
+            self._rail_auth_btn.setText("")
             for btn in self._nav_buttons:
                 btn.setText("")
 

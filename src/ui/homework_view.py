@@ -8,8 +8,8 @@ from datetime import date
 from difflib import SequenceMatcher
 from typing import Literal
 
-from PySide6.QtCore import QPoint, QStringListModel, Qt, QTimer, Signal
-from PySide6.QtGui import QDragEnterEvent, QDropEvent
+from PySide6.QtCore import QPoint, QPointF, QRectF, QStringListModel, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QDragEnterEvent, QDropEvent, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QCompleter,
     QDialog,
@@ -60,8 +60,24 @@ _SOURCE_LABELS: dict[SourceStatus, str] = {
     "offline": "Оффлайн",
 }
 _CARD_WIDTH = 178
-_CARD_HEIGHT = 232
+_CARD_HEIGHT = 242
 _CARD_GAP = 14
+
+
+def _make_doc_pixmap() -> QPixmap:
+    """Draw a clean monochrome document icon without relying on emoji glyphs."""
+    pix = QPixmap(24, 24)
+    pix.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pix)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    pen = QPen(QColor("#475569"), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    painter.drawRoundedRect(QRectF(5.0, 2.5, 14.0, 19.0), 2.0, 2.0)
+    painter.drawLine(QPointF(8.0, 8.0), QPointF(16.0, 8.0))
+    painter.drawLine(QPointF(8.0, 12.0), QPointF(16.0, 12.0))
+    painter.drawLine(QPointF(8.0, 16.0), QPointF(13.0, 16.0))
+    painter.end()
+    return pix
 
 
 @dataclass(frozen=True, slots=True)
@@ -266,8 +282,14 @@ class HomeworkSubmitDialog(QDialog):
             att_row = QHBoxLayout()
             att_row.setContentsMargins(0, 0, 0, 0)
             att_row.setSpacing(8)
-            att_lbl = QLabel(f"Файл задания: {entry.attachment_name}")
+            raw_name = entry.attachment_name.strip()
+            display_name = (
+                raw_name if len(raw_name) <= 36 else f"{raw_name[:18]}...{raw_name[-12:]}"
+            )
+            att_lbl = QLabel(f"Файл задания: {display_name}")
             att_lbl.setObjectName("mutedText")
+            att_lbl.setToolTip(raw_name)
+            att_lbl.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
             att_lbl.setWordWrap(True)
             self._preview_btn = QPushButton("Просмотреть")
             self._preview_btn.clicked.connect(
@@ -351,7 +373,7 @@ class HomeworkSubmitDialog(QDialog):
         self._comment_edit.setPlainText(draft_comment)
         self._comment_edit.textChanged.connect(self._on_input_changed)
 
-        self._cancel_btn = QPushButton("Отклонить")
+        self._cancel_btn = QPushButton("Закрыть")
         self._cancel_btn.setObjectName("secondaryMutedButton")
         self._cancel_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._cancel_btn.clicked.connect(self.reject)
@@ -497,16 +519,23 @@ class _HomeworkCard(QFrame):
             circle.setProperty("gradeTone", tone)
             center_box.addWidget(circle, 0, Qt.AlignmentFlag.AlignCenter)
         else:
-            doc_badge = QLabel("✓" if bucket == "submitted" else "📄")
+            doc_badge = QLabel()
             doc_badge.setObjectName("hwDocBadge")
             doc_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            if bucket == "submitted":
+                doc_badge.setText("✓")
+            else:
+                doc_badge.setPixmap(_make_doc_pixmap())
             center_box.addWidget(doc_badge, 0, Qt.AlignmentFlag.AlignCenter)
 
-        title_lbl = QLabel(entry.title)
+        clean_title = entry.title.strip()
+        if len(clean_title) > 44:
+            clean_title = clean_title[:41].rstrip() + "..."
+        title_lbl = QLabel(clean_title)
         title_lbl.setObjectName("mutedText")
-        title_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title_lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
         title_lbl.setWordWrap(True)
-        title_lbl.setMaximumHeight(34)
+        title_lbl.setToolTip(entry.title)
         center_box.addWidget(title_lbl)
         center_box.addStretch(1)
 
@@ -627,11 +656,11 @@ class HomeworkView(QWidget):
         self._source_badge.hide()
 
         self._updated_label = QLabel()
-        self._updated_label.setObjectName("mutedText")
+        self._updated_label.setObjectName("headerMetaText")
         self._updated_label.hide()
 
         self._total_label = QLabel("Все задания: 0")
-        self._total_label.setObjectName("mutedText")
+        self._total_label.setObjectName("headerMetaText")
 
         self._refresh_btn = QPushButton("Обновить")
         self._refresh_btn.clicked.connect(self.refresh_requested.emit)

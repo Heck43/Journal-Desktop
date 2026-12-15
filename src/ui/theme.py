@@ -33,11 +33,11 @@ class ThemeTokens:
     success_bg: str = "#E0F2F1"
     success_fg: str = "#00838F"
     warning_bg: str = "#FEF3C7"
-    warning_fg: str = "#D97706"
+    warning_fg: str = "#B45309"
     error_bg: str = "#FEE2E2"
     error_fg: str = "#D91B42"
     demo_bg: str = "#E0F2FE"
-    demo_fg: str = "#0284C7"
+    demo_fg: str = "#0369A1"
     font_family: str = "Segoe UI"
     mono_font_family: str = "Cascadia Code, Consolas, monospace"
     font_size_pt: int = 10
@@ -269,6 +269,12 @@ QLabel#sectionTitle {{
 QLabel#mutedText {{
     color: {tokens.text_muted};
     font-size: 9pt;
+}}
+
+QLabel#headerMetaText {{
+    color: {tokens.text_primary};
+    font-size: 9pt;
+    font-weight: 500;
 }}
 
 QLabel#errorLabel {{
@@ -591,6 +597,11 @@ QPushButton#hwInfoBtn:hover {{
     background-color: {tokens.accent};
 }}
 
+QPushButton#hwInfoBtn:focus {{
+    border: 2px solid {tokens.accent};
+    outline: none;
+}}
+
 QLabel#hwGradeCircle {{
     border-radius: 26px;
     min-width: 52px;
@@ -655,7 +666,7 @@ QLabel#hwFooterText {{
 }}
 
 QFrame#hwHoverOverlay {{
-    background-color: rgba(30, 41, 59, 190);
+    background-color: rgba(15, 23, 42, 210);
     border-radius: 8px;
 }}
 
@@ -729,8 +740,15 @@ QListWidget#hwList, QListWidget#subjectList {{
     padding: 4px;
 }}
 
-QListWidget#hwList::item, QListWidget#subjectList::item {{
+QListWidget#hwList::item {{
     padding: 8px 10px;
+    border-radius: 6px;
+    border-bottom: 1px solid {tokens.border};
+    margin-bottom: 2px;
+}}
+
+QListWidget#subjectList::item {{
+    padding: 0px;
     border-radius: 6px;
     border-bottom: 1px solid {tokens.border};
     margin-bottom: 2px;
@@ -854,6 +872,23 @@ QPushButton {{
     padding: 6px 14px;
 }}
 
+QPushButton:focus {{
+    border: 2px solid {tokens.accent};
+    outline: none;
+}}
+
+QPushButton#navItem:focus {{
+    border: 1px solid #FFFFFF;
+    outline: none;
+}}
+
+QPushButton#iconNavBtn {{
+    padding: 4px 0px;
+    font-size: 12pt;
+    font-weight: 700;
+    min-width: 30px;
+}}
+
 QPushButton:hover:!disabled {{
     background-color: {tokens.surface_alt_bg};
     border-color: {tokens.border_strong};
@@ -882,21 +917,21 @@ QPushButton#primaryButton:hover:!disabled {{
 }}
 
 QPushButton#primaryButton:disabled {{
-    background-color: #CBD5E1;
+    background-color: #E2E8F0;
     border-color: #CBD5E1;
-    color: #FFFFFF;
+    color: #64748B;
 }}
 
 QPushButton#secondaryMutedButton {{
-    background-color: #94A3B8;
-    border-color: #94A3B8;
-    color: #FFFFFF;
+    background-color: {tokens.surface_bg};
+    border: 1px solid {tokens.border_strong};
+    color: {tokens.text_primary};
     font-weight: 600;
 }}
 
 QPushButton#secondaryMutedButton:hover:!disabled {{
-    background-color: #64748B;
-    border-color: #64748B;
+    background-color: {tokens.surface_alt_bg};
+    border-color: {tokens.text_secondary};
 }}
 
 QPushButton#linkButton {{

@@ -195,7 +195,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `ui`
 
 ### `src/ui/homework_view.py` (python-module)
-- **Symbols:** `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _card_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _format_short_date`, `def _sort_key`, `def _repolish`, `class _DropZoneFrame`, `class HomeworkSubmitDialog`, `class _HomeworkCard`, `class HomeworkView`
+- **Symbols:** `def _make_doc_pixmap`, `class HomeworkEntry`, `def _matches_status_filter`, `def _matches_search`, `def _status_bucket`, `def _card_bucket`, `def _parse_deadline`, `def _is_overdue`, `def _format_short_date`, `def _sort_key`, `def _repolish`, `class _DropZoneFrame`, `class HomeworkSubmitDialog`, `class _HomeworkCard`, `class HomeworkView`
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `datetime`, `difflib`, `typing`, `ui`
 
 ### `src/ui/login_dialog.py` (python-module)
@@ -275,7 +275,7 @@ flowchart LR
 - **External:** `api`, `httpx`, `json`, `logging`, `pydantic`, `pytest`, `services`
 
 ### `tests/test_ui_smoke.py` (python-module)
-- **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`, `def test_linear_dark_theme_tokens_and_stylesheet`, `def test_main_window_rail_top_bar_avatar_and_refresh`, `def test_command_palette_filtering_navigation_execution_and_empty_noop`, `def test_f5_shortcut_refreshes_only_active_view`
+- **Symbols:** `def qapp`, `def _run_worker_and_wait`, `def test_main_window_navigation_and_theme`, `def test_login_dialog_modes_validation_and_loading`, `def test_schedule_view_states_and_source_indicator`, `def test_async_worker_success_and_error`, `def test_async_worker_reuses_persistent_event_loop`, `def test_linear_dark_theme_tokens_and_stylesheet`, `def test_main_window_rail_top_bar_avatar_and_refresh`, `def test_command_palette_filtering_navigation_execution_and_empty_noop`, `def test_f5_shortcut_refreshes_only_active_view`, `def test_antislop_ui_polish_and_affordances`
 - **External:** `PySide6`, `__future__`, `asyncio`, `collections`, `os`, `pytest`, `ui`
 
 ### `tests/test_vault.py` (python-module)

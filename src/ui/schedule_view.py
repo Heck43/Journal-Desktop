@@ -116,12 +116,14 @@ class ScheduleView(QWidget):
         self._source_badge.hide()
 
         self._updated_label = QLabel()
-        self._updated_label.setObjectName("mutedText")
+        self._updated_label.setObjectName("headerMetaText")
         self._updated_label.hide()
 
         self._prev_day_btn = QPushButton("‹")
+        self._prev_day_btn.setObjectName("iconNavBtn")
         self._prev_day_btn.setToolTip("Предыдущий день")
-        self._prev_day_btn.setFixedWidth(30)
+        self._prev_day_btn.setFixedSize(32, 32)
+        self._prev_day_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._prev_day_btn.clicked.connect(lambda: self._shift_days(-1))
 
         self._week_buttons: list[QPushButton] = []
@@ -134,8 +136,10 @@ class ScheduleView(QWidget):
             self._week_buttons.append(btn)
 
         self._next_day_btn = QPushButton("›")
+        self._next_day_btn.setObjectName("iconNavBtn")
         self._next_day_btn.setToolTip("Следующий день")
-        self._next_day_btn.setFixedWidth(30)
+        self._next_day_btn.setFixedSize(32, 32)
+        self._next_day_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._next_day_btn.clicked.connect(lambda: self._shift_days(1))
 
         self._today_btn = QPushButton("Сегодня")
@@ -174,10 +178,14 @@ class ScheduleView(QWidget):
         controls_row.addWidget(self._refresh_btn)
 
         self._period_prev_btn = QPushButton("‹")
-        self._period_prev_btn.setFixedWidth(30)
+        self._period_prev_btn.setObjectName("iconNavBtn")
+        self._period_prev_btn.setFixedSize(32, 32)
+        self._period_prev_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._period_prev_btn.clicked.connect(lambda: self._shift_period(-1))
         self._period_next_btn = QPushButton("›")
-        self._period_next_btn.setFixedWidth(30)
+        self._period_next_btn.setObjectName("iconNavBtn")
+        self._period_next_btn.setFixedSize(32, 32)
+        self._period_next_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._period_next_btn.clicked.connect(lambda: self._shift_period(1))
         self._period_label = QLabel()
         self._period_label.setObjectName("periodLabel")
@@ -731,7 +739,7 @@ class ScheduleView(QWidget):
         layout.addWidget(count_caption)
         layout.addWidget(self._summary_count_value)
 
-        span_caption = QLabel("Окно")
+        span_caption = QLabel("Время занятий")
         span_caption.setObjectName("statLabel")
         layout.addWidget(span_caption)
         layout.addWidget(self._summary_span_value)
