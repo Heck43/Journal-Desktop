@@ -579,36 +579,30 @@ class _HomeworkCard(QFrame):
         root.addLayout(center_box, 1)
         root.addWidget(footer)
 
-        # Hover overlay (hidden until mouse enters)
+        # Hover overlay (below header so the info button remains accessible)
         self._overlay = QFrame(self)
         self._overlay.setObjectName("hwHoverOverlay")
-        self._overlay.setGeometry(0, 0, card_width, _CARD_HEIGHT - 36)
+        self._overlay.setGeometry(0, 34, card_width, _CARD_HEIGHT - 36 - 34)
         overlay_layout = QVBoxLayout(self._overlay)
-        overlay_layout.setContentsMargins(10, 10, 10, 10)
+        overlay_layout.setContentsMargins(12, 10, 12, 10)
         overlay_layout.setSpacing(8)
         overlay_layout.addStretch(1)
 
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(12)
-        btn_row.addStretch(1)
-
         if entry.attachment_name.strip():
-            dl_btn = QPushButton("↓")
+            dl_btn = QPushButton("↓ Задание")
             dl_btn.setObjectName("hwOverlayBtn")
             dl_btn.setToolTip("Скачать / просмотреть задание")
             dl_btn.setCursor(Qt.CursorShape.PointingHandCursor)
             dl_btn.clicked.connect(lambda: self.download_requested.emit(self._entry))
-            btn_row.addWidget(dl_btn)
+            overlay_layout.addWidget(dl_btn)
 
-        upload_btn = QPushButton("↑")
+        upload_label = "↑ Открыть" if bucket in {"checked", "submitted"} else "↑ Сдать"
+        upload_btn = QPushButton(upload_label)
         upload_btn.setObjectName("hwOverlayBtn")
-        upload_btn.setToolTip("Загрузить выполненное задание")
+        upload_btn.setToolTip("Открыть окно задания")
         upload_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         upload_btn.clicked.connect(lambda: self.open_modal_requested.emit(self._entry))
-        btn_row.addWidget(upload_btn)
-        btn_row.addStretch(1)
-
-        overlay_layout.addLayout(btn_row)
+        overlay_layout.addWidget(upload_btn)
         overlay_layout.addStretch(1)
         self._overlay.hide()
 

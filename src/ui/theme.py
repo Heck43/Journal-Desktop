@@ -666,25 +666,19 @@ QLabel#hwFooterText {{
 }}
 
 QFrame#hwHoverOverlay {{
-    background-color: rgba(15, 23, 42, 210);
-    border-top-left-radius: 7px;
-    border-top-right-radius: 7px;
-    border-bottom-left-radius: 0px;
-    border-bottom-right-radius: 0px;
+    background-color: rgba(15, 23, 42, 230);
+    border-radius: 0px;
 }}
 
 QPushButton#hwOverlayBtn {{
     background-color: #FFFFFF;
     border: none;
-    border-radius: 16px;
+    border-radius: 14px;
     color: {tokens.text_primary};
-    font-size: 11pt;
-    font-weight: 700;
-    min-width: 32px;
-    max-width: 32px;
-    min-height: 32px;
-    max-height: 32px;
-    padding: 0px;
+    font-size: 9pt;
+    font-weight: 600;
+    padding: 6px 12px;
+    min-height: 28px;
 }}
 
 QPushButton#hwOverlayBtn:hover {{
