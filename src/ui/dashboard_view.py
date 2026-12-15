@@ -22,6 +22,7 @@ from ui.homework_view import HomeworkEntry, _is_overdue, _status_bucket
 from ui.motion import install_smooth_scroll
 from ui.progress_view import ProgressEntry, _is_absent, _parse_grades
 from ui.schedule_view import ScheduleEntry, SourceStatus
+from ui.theme import apply_pointing_cursors
 
 _SOURCE_LABELS: dict[SourceStatus, str] = {
     "online": "Онлайн",
@@ -198,9 +199,8 @@ class DashboardView(QWidget):
         header.addStretch(1)
         header.addWidget(self._refresh_btn)
 
-        # ---- Card 1: Grades ----
         grades_card, grades_body = self._make_card("Оценки", "Подробнее ›", 2)
-        self._avg_grade_value = QLabel("—")
+        self._avg_grade_value = QLabel("-")
         self._avg_grade_value.setObjectName("statValue")
         avg_sub = QLabel("Средний балл")
         avg_sub.setObjectName("statLabel")
@@ -209,9 +209,8 @@ class DashboardView(QWidget):
         grades_body.addWidget(avg_sub)
         grades_body.addWidget(self._grades_chart, 1)
 
-        # ---- Card 2: Attendance ----
         att_card, att_body = self._make_card("Посещаемость", "Подробнее ›", 2)
-        self._att_value = QLabel("—")
+        self._att_value = QLabel("-")
         self._att_value.setObjectName("statValue")
         att_sub = QLabel("Посещаемость")
         att_sub.setObjectName("statLabel")
@@ -220,7 +219,6 @@ class DashboardView(QWidget):
         att_body.addWidget(att_sub)
         att_body.addWidget(self._att_chart, 1)
 
-        # ---- Card 3: Homework summary ----
         hw_card, hw_body = self._make_card("Домашние задания", "Подробнее ›", 3)
         self._hw_total_value = QLabel("0")
         self._hw_total_value.setObjectName("statValue")
@@ -244,7 +242,6 @@ class DashboardView(QWidget):
         hw_body.addWidget(hw_sub_card)
         hw_body.addStretch(1)
 
-        # ---- Card 4: Today schedule ----
         sched_card, sched_body = self._make_card("Ближайшие пары", "Расписание ›", 1)
         self._schedule_list_layout = QVBoxLayout()
         self._schedule_list_layout.setContentsMargins(0, 0, 0, 0)
@@ -255,13 +252,11 @@ class DashboardView(QWidget):
         sched_body.addWidget(self._schedule_empty)
         sched_body.addStretch(1)
 
-        # ---- Banner CTA ----
         banner_btn = QPushButton("Открыть активные домашние задания и сдать работы  ›")
         banner_btn.setObjectName("dashBannerBtn")
         banner_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         banner_btn.clicked.connect(lambda: self.navigate_requested.emit(3))
 
-        # ---- Grid container ----
         content = QWidget()
         grid = QGridLayout(content)
         grid.setContentsMargins(0, 0, 0, 0)
@@ -285,6 +280,7 @@ class DashboardView(QWidget):
         root.setSpacing(14)
         root.addLayout(header)
         root.addWidget(scroll, 1)
+        apply_pointing_cursors(self)
 
     def _make_card(
         self,
@@ -373,7 +369,7 @@ class DashboardView(QWidget):
                 by_date_grades[short_date].extend(grades)
 
             att_low = entry.attendance.strip().lower()
-            if att_low and att_low != "—":
+            if att_low and att_low not in {"-", "—"}:
                 total_visits += 1
                 is_present = 0 if _is_absent(entry.attendance) else 1
                 present += is_present
@@ -389,7 +385,7 @@ class DashboardView(QWidget):
             ]
             self._grades_chart.set_series(grade_series, y_max=y_max)
         else:
-            self._avg_grade_value.setText("—")
+            self._avg_grade_value.setText("-")
             self._grades_chart.set_series([], y_max=5.0)
 
         if total_visits:
@@ -401,7 +397,7 @@ class DashboardView(QWidget):
             ]
             self._att_chart.set_series(att_series, y_max=100.0)
         else:
-            self._att_value.setText("—")
+            self._att_value.setText("-")
             self._att_chart.set_series([], y_max=100.0)
 
     def set_homework_data(self, entries: Sequence[HomeworkEntry]) -> None:

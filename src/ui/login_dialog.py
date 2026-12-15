@@ -18,6 +18,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ui.theme import apply_pointing_cursors
+
 AuthMode = Literal["unlock", "login"]
 
 
@@ -142,6 +144,7 @@ class LoginDialog(QDialog):
         self._password_input.returnPressed.connect(self._on_submit)
 
         self.set_mode(mode)
+        apply_pointing_cursors(self)
 
     def mode(self) -> AuthMode:
         return self._mode

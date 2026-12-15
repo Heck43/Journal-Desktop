@@ -1,7 +1,7 @@
 {
   "root": "C:\\Users\\Heck43\\.gemini\\antigravity\\scratch\\ittop-diary",
   "stats": {
-    "files": 64,
+    "files": 66,
     "edges": 14,
     "entry_points": 10
   },
@@ -46,6 +46,14 @@
         ".agents/skills/project-onboarding/SKILL.md",
         "AGENTS.md"
       ]
+    },
+    "DESIGN.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
+      "used_by": []
     },
     "PROJECT_IDEA.md": {
       "role": "doc",
@@ -197,6 +205,14 @@
       ],
       "external_deps": [],
       "is_entry": true,
+      "used_by": []
+    },
+    "anti-slop/audit-001-2026-12-15.md": {
+      "role": "doc",
+      "symbols": [],
+      "depends_on": [],
+      "external_deps": [],
+      "is_entry": false,
       "used_by": []
     },
     "docs/ARCHITECTURE.md": {
@@ -730,6 +746,7 @@
     "src/ui/homework_view.py": {
       "role": "python-module",
       "symbols": [
+        "def _make_doc_pixmap",
         "class HomeworkEntry",
         "def _matches_status_filter",
         "def _matches_search",
@@ -768,7 +785,8 @@
       "external_deps": [
         "PySide6",
         "__future__",
-        "typing"
+        "typing",
+        "ui"
       ],
       "is_entry": false,
       "used_by": []
@@ -863,7 +881,8 @@
       "symbols": [
         "class ThemeTokens",
         "def build_stylesheet",
-        "def apply_theme"
+        "def apply_theme",
+        "def apply_pointing_cursors"
       ],
       "depends_on": [],
       "external_deps": [
@@ -1200,7 +1219,8 @@
         "def test_linear_dark_theme_tokens_and_stylesheet",
         "def test_main_window_rail_top_bar_avatar_and_refresh",
         "def test_command_palette_filtering_navigation_execution_and_empty_noop",
-        "def test_f5_shortcut_refreshes_only_active_view"
+        "def test_f5_shortcut_refreshes_only_active_view",
+        "def test_antislop_ui_polish_and_affordances"
       ],
       "depends_on": [],
       "external_deps": [

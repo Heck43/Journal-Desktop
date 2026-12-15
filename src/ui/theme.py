@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 
 
 @dataclass(frozen=True, slots=True)
@@ -13,7 +14,7 @@ class ThemeTokens:
     rail_bg: str = "#1F2D3A"
     rail_hover_bg: str = "#2B3E4F"
     rail_text: str = "#D8E4EB"
-    rail_muted: str = "#8FA3B3"
+    rail_muted: str = "#9FB3C3"
     topbar_bg: str = "#FFFFFF"
     surface_bg: str = "#FFFFFF"
     surface_alt_bg: str = "#F2F6F5"
@@ -21,21 +22,21 @@ class ThemeTokens:
     border_strong: str = "#B6CAC6"
     text_primary: str = "#1E293B"
     text_secondary: str = "#475569"
-    text_muted: str = "#64748B"
+    text_muted: str = "#57667A"
     accent: str = "#00838F"
     accent_hover: str = "#006974"
     accent_soft: str = "#E0F2F3"
     accent_text: str = "#FFFFFF"
     calendar_header_bg: str = "#007A8C"
-    calendar_active_bg: str = "#00B4D8"
+    calendar_active_bg: str = "#007A8C"
     calendar_empty_bg: str = "#9BBDB7"
     neutral_footer_bg: str = "#5C6B7A"
     success_bg: str = "#E0F2F1"
-    success_fg: str = "#00838F"
+    success_fg: str = "#006974"
     warning_bg: str = "#FEF3C7"
     warning_fg: str = "#B45309"
     error_bg: str = "#FEE2E2"
-    error_fg: str = "#D91B42"
+    error_fg: str = "#B91C1C"
     demo_bg: str = "#E0F2FE"
     demo_fg: str = "#0369A1"
     font_family: str = "Segoe UI"
@@ -69,7 +70,7 @@ QScrollArea > QWidget > QWidget {{
     background-color: transparent;
 }}
 
-/* ---- Shell: Left Navigation Rail ---- */
+/* Shell: Left Navigation Rail */
 
 QWidget#navRail {{
     background-color: {tokens.rail_bg};
@@ -193,7 +194,7 @@ QLabel#railMutedText {{
     color: {tokens.rail_muted};
 }}
 
-/* ---- Shell: Unified Top Bar & Status Bar ---- */
+/* Shell: Unified Top Bar & Status Bar */
 
 QFrame#topBar {{
     background-color: {tokens.topbar_bg};
@@ -219,7 +220,7 @@ QStatusBar::item {{
     border: none;
 }}
 
-/* ---- Command Palette Modal ---- */
+/* Command Palette Modal */
 
 QDialog#cmdPalette {{
     background-color: {tokens.surface_bg};
@@ -229,8 +230,13 @@ QDialog#cmdPalette {{
 
 QListWidget#cmdPaletteList {{
     background-color: transparent;
-    border: none;
+    border: 1px solid transparent;
+    border-radius: 6px;
     outline: 0;
+}}
+
+QListWidget#cmdPaletteList:focus {{
+    border: 1px solid {tokens.accent};
 }}
 
 QListWidget#cmdPaletteList::item {{
@@ -251,7 +257,7 @@ QListWidget#cmdPaletteList::item:hover:!selected {{
     color: {tokens.text_primary};
 }}
 
-/* ---- Typography & Shared Feedback ---- */
+/* Typography & Shared Feedback */
 
 QLabel#pageTitle {{
     font-size: 13pt;
@@ -338,7 +344,7 @@ QLabel#hwStatusBadge[hwStatus="overdue"] {{
     color: {tokens.error_fg};
 }}
 
-/* ---- Shared Surfaces & Panels ---- */
+/* Shared Surfaces & Panels */
 
 QFrame#statePanel,
 QFrame#dashCard,
@@ -402,7 +408,7 @@ QLabel#statLabel {{
     color: {tokens.text_muted};
 }}
 
-/* ---- Schedule View ---- */
+/* Schedule View */
 
 QPushButton#weekDayBtn {{
     background-color: transparent;
@@ -515,7 +521,7 @@ QPushButton#calendarDay {{
     background-color: {tokens.calendar_empty_bg};
     border: none;
     border-radius: 4px;
-    color: #FFFFFF;
+    color: {tokens.text_primary};
     text-align: left;
     padding: 8px 10px;
     min-height: 54px;
@@ -561,7 +567,7 @@ QLabel#weekLessonCard {{
     color: {tokens.text_primary};
 }}
 
-/* ---- Homework Card Grid & Modal ---- */
+/* Homework Card Grid & Modal */
 
 QFrame#hwCard {{
     background-color: {tokens.surface_bg};
@@ -569,8 +575,8 @@ QFrame#hwCard {{
     border-radius: 8px;
 }}
 
-QFrame#hwCard:hover {{
-    border-color: {tokens.accent};
+QFrame#hwCard:hover, QFrame#hwCard:focus {{
+    border: 2px solid {tokens.accent};
 }}
 
 QLabel#hwCardSubject {{
@@ -580,7 +586,7 @@ QLabel#hwCardSubject {{
 }}
 
 QPushButton#hwInfoBtn {{
-    background-color: #CBD5E1;
+    background-color: {tokens.neutral_footer_bg};
     border: none;
     border-radius: 9px;
     color: #FFFFFF;
@@ -652,7 +658,7 @@ QFrame#hwCardFooter[hwBucket="checked"] {{
 }}
 
 QFrame#hwCardFooter[hwBucket="submitted"] {{
-    background-color: #0284C7;
+    background-color: {tokens.demo_fg};
 }}
 
 QFrame#hwCardFooter[hwBucket="active"] {{
@@ -698,12 +704,12 @@ QFrame#hwDropZone {{
     border-radius: 8px;
 }}
 
-QFrame#hwDropZone[dragActive="true"] {{
+QFrame#hwDropZone[dragActive="true"], QFrame#hwDropZone:focus {{
     background-color: {tokens.accent_soft};
     border-color: {tokens.accent};
 }}
 
-/* ---- Progress & Filter Controls ---- */
+/* Progress & Filter Controls */
 
 QPushButton#filterPill {{
     background-color: {tokens.surface_bg};
@@ -737,6 +743,10 @@ QListWidget#hwList, QListWidget#subjectList {{
     padding: 4px;
 }}
 
+QListWidget#hwList:focus, QListWidget#subjectList:focus {{
+    border: 2px solid {tokens.accent};
+}}
+
 QListWidget#hwList::item {{
     padding: 8px 10px;
     border-radius: 6px;
@@ -760,7 +770,7 @@ QListWidget#hwList::item:hover:!selected, QListWidget#subjectList::item:hover:!s
     background-color: {tokens.surface_alt_bg};
 }}
 
-/* ---- Progress Bars ---- */
+/* Progress Bars */
 
 QProgressBar {{
     background-color: {tokens.surface_alt_bg};
@@ -786,12 +796,12 @@ QProgressBar#masteryBar::chunk {{
     border-radius: 3px;
 }}
 
-/* ---- Inputs & Controls ---- */
+/* Inputs & Controls */
 
 QLineEdit, QComboBox, QPlainTextEdit {{
     background-color: {tokens.surface_bg};
     border: 1px solid {tokens.border};
-    border-radius: 14px;
+    border-radius: 8px;
     padding: 6px 12px;
     color: {tokens.text_primary};
     selection-background-color: {tokens.accent_soft};
@@ -838,6 +848,10 @@ QComboBox QAbstractItemView, QListView#subjectCompleterPopup {{
     padding: 4px;
 }}
 
+QComboBox QAbstractItemView:focus, QListView#subjectCompleterPopup:focus {{
+    border: 2px solid {tokens.accent};
+}}
+
 QListView#subjectCompleterPopup::item {{
     padding: 6px 10px;
     border-radius: 4px;
@@ -859,7 +873,7 @@ QSplitter::handle:vertical {{
     height: 8px;
 }}
 
-/* ---- Buttons ---- */
+/* Buttons */
 
 QPushButton {{
     background-color: {tokens.surface_bg};
@@ -944,7 +958,7 @@ QPushButton#linkButton:hover {{
     text-decoration: underline;
 }}
 
-/* ---- Clean Table ---- */
+/* Clean Table */
 
 QTableWidget {{
     background-color: {tokens.surface_bg};
@@ -955,6 +969,10 @@ QTableWidget {{
     outline: 0;
     selection-background-color: {tokens.accent_soft};
     selection-color: {tokens.text_primary};
+}}
+
+QTableWidget:focus {{
+    border: 2px solid {tokens.accent};
 }}
 
 QTableWidget::item {{
@@ -983,7 +1001,7 @@ QTableCornerButton::section {{
     border-bottom: 1px solid {tokens.border};
 }}
 
-/* ---- Scrollbars (Vertical & Horizontal) ---- */
+/* Scrollbars (Vertical & Horizontal) */
 
 QScrollBar:vertical {{
     background: transparent;
@@ -1038,3 +1056,9 @@ QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {{
 def apply_theme(app: QApplication, tokens: ThemeTokens = DEFAULT_THEME) -> None:
     """Apply the centralized Journal Mint Light stylesheet to a QApplication."""
     app.setStyleSheet(build_stylesheet(tokens))
+
+
+def apply_pointing_cursors(root: QWidget) -> None:
+    """Ensure all push buttons under root show a pointing-hand cursor."""
+    for button in root.findChildren(QPushButton):
+        button.setCursor(Qt.CursorShape.PointingHandCursor)

@@ -28,6 +28,7 @@ from ui.dashboard_view import DashboardView
 from ui.login_dialog import AuthMode, LoginDialog
 from ui.motion import StackFadeTransition
 from ui.schedule_view import ScheduleView
+from ui.theme import apply_pointing_cursors
 
 try:
     from ui.progress_view import ProgressView as _ImportedProgressView
@@ -286,6 +287,7 @@ class MainWindow(QMainWindow):
 
         self._shortcuts = self._bind_shortcuts()
         self._apply_rail_state()
+        apply_pointing_cursors(self)
         self.select_section(0)
 
     def _build_nav_rail(self) -> QWidget:
@@ -300,6 +302,7 @@ class MainWindow(QMainWindow):
         self._brand_title.setObjectName("brandTitle")
         self._rail_toggle_btn = QPushButton("›")
         self._rail_toggle_btn.setObjectName("railToggleBtn")
+        self._rail_toggle_btn.setAccessibleName("Переключить боковое меню")
         self._rail_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._rail_toggle_btn.setToolTip("Развернуть / свернуть меню")
         self._rail_toggle_btn.clicked.connect(self._toggle_rail)
@@ -337,6 +340,7 @@ class MainWindow(QMainWindow):
 
         self._rail_auth_btn = QPushButton("Аккаунт")
         self._rail_auth_btn.setObjectName("navItem")
+        self._rail_auth_btn.setAccessibleName("Войти или разблокировать аккаунт")
         self._rail_auth_btn.setIcon(_make_nav_icon("account"))
         self._rail_auth_btn.setIconSize(QSize(18, 18))
         self._rail_auth_btn.setCursor(Qt.CursorShape.PointingHandCursor)

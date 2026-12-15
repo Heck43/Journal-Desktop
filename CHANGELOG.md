@@ -7,6 +7,10 @@
 ## [Unreleased]
 
 ### Fixed
+- Повторный аудит и исправления `anti-slop-4.1.0` (`anti-slop/audit-001-2026-12-15.md`):
+  - `src/ui/theme.py`: повышен контраст до WCAG AA (>= 4.5:1) для `#hwInfoBtn` (`#5C6B7A`), `#calendarDay` (`#1E293B` на `#9BBDB7` и `#FFFFFF` на `#007A8C`), `success_fg` (`#006974`), `error_fg` (`#B91C1C`), `rail_muted` (`#9FB3C3`), `text_muted` (`#57667A`) и `hwBucket="submitted"` (`#0369A1`); добавлены `:focus`-индикаторы для списков, таблиц, комбобокса, `_HomeworkCard` и `_DropZoneFrame`; унифицирован `border-radius: 8px` для `QLineEdit` и `QComboBox`; убраны декоративные `/* ---- ... ---- */` разделители.
+  - `src/ui/controller.py`, `src/ui/dashboard_view.py`, `src/ui/homework_view.py`, `src/ui/progress_view.py`, `src/ui/schedule_view.py`: заменено длинное тире (`—`) на `-` в плейсхолдерах и пустых значениях UI, удалены декоративные `# ----` комментарии.
+  - `src/ui/homework_view.py`, `src/ui/main_window.py`, `src/ui/schedule_view.py`, `src/ui/dashboard_view.py`, `src/ui/login_dialog.py`, `src/ui/progress_view.py`: добавлена клавиатурная активация (`StrongFocus`, `Enter`/`Space`) для `_HomeworkCard` и `_DropZoneFrame`, `PointingHandCursor` для всех `QPushButton` (`apply_pointing_cursors`) и `setAccessibleName` для иконочных кнопок.
 - Визуальные и UX-дефекты PySide6 GUI по правилам `anti-slop-4.1.0`:
   - `src/ui/progress_view.py`, `src/ui/theme.py`: устранена вертикальная обрезка строк предметов в левом списке `ProgressView` (убран конфликт `padding` элемента списка и отступов виджета, добавлен расчёт `sizeHint`).
   - `src/ui/homework_view.py`: убрана обрезка 2-й строки темы на карточках `_HomeworkCard`, заменён декоративный эмодзи `📄` на векторную иконку документа (`_make_doc_pixmap`), кнопка отмены в `HomeworkSubmitDialog` переименована в «Закрыть», длинные имена вложений сокращаются с полным именем в tooltip; сетка карточек отслеживает изменение размера viewport и расширяет карточки (`200–280px`) на всю ширину окна; hover-оверлей карточки смещён ниже шапки (не перекрывает кнопку `i`) и использует подписанные кнопки `↓ Задание` и `↑ Сдать` / `↑ Открыть`.
@@ -17,6 +21,7 @@
   - `src/api/homework_adapter.py`: убраны длинные тире (`—`) из пользовательских сообщений и исправлена неточная подсказка о кнопках вложения («Просмотреть» / «Открыть файл» ниже).
 
 ### Added
+- `DESIGN.md`: зафиксировано направление дизайна (`Dial: ENERGY 1 / RHYTHM 2 / MOTION 1`), палитра, иерархия радиусов, политика иконок и обоснование светлой темы.
 - Экран «Главная» (`src/ui/dashboard_view.py` — `DashboardView`): сводка реальных данных из журнала (средний балл с плавным графиком динамики, процент посещаемости с графиком, счётчики ДЗ по статусам «Текущие / Проверено / На проверке / Просрочено» и ближайшие пары).
 - Модуль анимаций и плавной прокрутки `src/ui/motion.py` (`SmoothScroller` / `install_smooth_scroll` и `StackFadeTransition`) и тесты `tests/test_motion.py`:
   - Попиксельная плавная прокрутка с easing (`OutCubic`) и поддержкой тачпада подключена к спискам, таблицам и областям прокрутки в «Расписании», «Оценках» и «Домашних заданиях».

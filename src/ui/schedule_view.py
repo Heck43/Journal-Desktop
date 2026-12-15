@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.motion import StackFadeTransition, install_smooth_scroll
+from ui.theme import apply_pointing_cursors
 
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
@@ -84,7 +85,7 @@ def _format_time_span(entries: Sequence[ScheduleEntry]) -> str:
         return f"{times[0]} – {times[-1]}"
     if len(times) == 1:
         return times[0]
-    return "—"
+    return "-"
 
 
 def _lesson_count_label(count: int) -> str:
@@ -121,6 +122,7 @@ class ScheduleView(QWidget):
 
         self._prev_day_btn = QPushButton("‹")
         self._prev_day_btn.setObjectName("iconNavBtn")
+        self._prev_day_btn.setAccessibleName("Предыдущий день")
         self._prev_day_btn.setToolTip("Предыдущий день")
         self._prev_day_btn.setFixedSize(32, 32)
         self._prev_day_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -137,6 +139,7 @@ class ScheduleView(QWidget):
 
         self._next_day_btn = QPushButton("›")
         self._next_day_btn.setObjectName("iconNavBtn")
+        self._next_day_btn.setAccessibleName("Следующий день")
         self._next_day_btn.setToolTip("Следующий день")
         self._next_day_btn.setFixedSize(32, 32)
         self._next_day_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -179,11 +182,13 @@ class ScheduleView(QWidget):
 
         self._period_prev_btn = QPushButton("‹")
         self._period_prev_btn.setObjectName("iconNavBtn")
+        self._period_prev_btn.setAccessibleName("Предыдущий период")
         self._period_prev_btn.setFixedSize(32, 32)
         self._period_prev_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._period_prev_btn.clicked.connect(lambda: self._shift_period(-1))
         self._period_next_btn = QPushButton("›")
         self._period_next_btn.setObjectName("iconNavBtn")
+        self._period_next_btn.setAccessibleName("Следующий период")
         self._period_next_btn.setFixedSize(32, 32)
         self._period_next_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self._period_next_btn.clicked.connect(lambda: self._shift_period(1))
@@ -262,9 +267,9 @@ class ScheduleView(QWidget):
         self._summary_date_value.setObjectName("sectionTitle")
         self._summary_count_value = QLabel("0")
         self._summary_count_value.setObjectName("statValue")
-        self._summary_span_value = QLabel("—")
+        self._summary_span_value = QLabel("-")
         self._summary_span_value.setObjectName("lessonTime")
-        self._summary_rooms_value = QLabel("—")
+        self._summary_rooms_value = QLabel("-")
         self._summary_rooms_value.setObjectName("mutedText")
         self._summary_rooms_value.setWordWrap(True)
 
@@ -307,6 +312,7 @@ class ScheduleView(QWidget):
 
         self._sync_week_strip(self._date_edit.date())
         self.set_empty()
+        apply_pointing_cursors(self)
 
     def selected_date(self) -> str:
         return self._date_edit.date().toString("yyyy-MM-dd")
@@ -516,12 +522,13 @@ class ScheduleView(QWidget):
             title.setObjectName("weekDayBtn")
             title.setProperty("active", "true" if day == selected else "false")
             title.setProperty("today", "true" if day == today else "false")
+            title.setCursor(Qt.CursorShape.PointingHandCursor)
             title.clicked.connect(lambda _checked=False, d=iso_date: self._open_day(d))
             col_layout.addWidget(title)
 
             entries = self._period_entries.get(iso_date, [])
             if not entries:
-                empty = QLabel("—")
+                empty = QLabel("-")
                 empty.setObjectName("mutedText")
                 empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 col_layout.addWidget(empty)
@@ -669,7 +676,7 @@ class ScheduleView(QWidget):
             if room and room not in seen:
                 seen.add(room)
                 rooms.append(room)
-        self._summary_rooms_value.setText(", ".join(rooms) if rooms else "—")
+        self._summary_rooms_value.setText(", ".join(rooms) if rooms else "-")
 
     def _build_lesson_row(self, index: int, entry: ScheduleEntry, *, is_last: bool) -> QFrame:
         row = QFrame()

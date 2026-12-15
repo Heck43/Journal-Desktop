@@ -70,7 +70,7 @@ def _visit_to_entry(record: VisitRecord) -> ProgressEntry:
         if m is not None
     ]
     if record.status_was is None:
-        attendance = "—"
+        attendance = "-"
     elif record.status_was == 1:
         attendance = "Присутствовал"
     elif record.status_was == 2:

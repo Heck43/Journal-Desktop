@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.motion import install_smooth_scroll
+from ui.theme import apply_pointing_cursors
 
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
@@ -143,12 +144,12 @@ class ProgressView(QWidget):
         self._mode = "Все"
         self._mono_font = QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont)
 
-        self._avg_grade_label = QLabel("—")
+        self._avg_grade_label = QLabel("-")
         self._avg_grade_label.setObjectName("statValue")
         self._avg_grade_hint = QLabel("")
         self._avg_grade_hint.setObjectName("mutedText")
 
-        self._attendance_label = QLabel("—")
+        self._attendance_label = QLabel("-")
         self._attendance_label.setObjectName("statValue")
         self._attendance_bar = QProgressBar()
         self._attendance_bar.setRange(0, 100)
@@ -227,8 +228,7 @@ class ProgressView(QWidget):
         layout.addWidget(self._stack, 1)
 
         self.set_empty()
-
-    # ---- construction -------------------------------------------------
+        apply_pointing_cursors(self)
 
     @staticmethod
     def _metric_tile(caption: str, value: QLabel, *extras: QWidget) -> QFrame:
@@ -342,8 +342,6 @@ class ProgressView(QWidget):
         splitter.setStretchFactor(1, 70)
         splitter.setSizes([320, 760])
         return splitter
-
-    # ---- public API ---------------------------------------------------
 
     def state(self) -> ViewState:
         return self._state
@@ -464,8 +462,6 @@ class ProgressView(QWidget):
         else:
             self._updated_label.hide()
 
-    # ---- data ---------------------------------------------------------
-
     def _reset_data(self) -> None:
         self._entries = []
         self._stats = []
@@ -514,7 +510,7 @@ class ProgressView(QWidget):
             word = _plural(len(grades), "оценка", "оценки", "оценок")
             self._avg_grade_hint.setText(f"{len(grades)} {word}, шкала {self._scale_max:g}")
         else:
-            self._avg_grade_label.setText("—")
+            self._avg_grade_label.setText("-")
             self._avg_grade_hint.setText("оценок пока нет")
 
         if marked:
@@ -523,7 +519,7 @@ class ProgressView(QWidget):
             self._attendance_bar.setValue(pct)
             self._attendance_hint.setText(f"был на {marked - absences} из {marked} пар")
         else:
-            self._attendance_label.setText("—")
+            self._attendance_label.setText("-")
             self._attendance_bar.setValue(0)
             self._attendance_hint.setText("")
 
@@ -531,8 +527,6 @@ class ProgressView(QWidget):
         self._absences_hint.setText(
             f"из {total} {_plural(total, 'пары', 'пар', 'пар')} в журнале" if total else ""
         )
-
-    # ---- subject list -------------------------------------------------
 
     def _rebuild_subject_list(self, *_args: object, selected: str | None = None) -> None:
         if selected is None:
@@ -591,7 +585,7 @@ class ProgressView(QWidget):
         name = QLabel(stats.subject)
         name.setObjectName("masterySubject")
         name.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        value = QLabel(f"{stats.average:.1f}" if stats.average is not None else "—")
+        value = QLabel(f"{stats.average:.1f}" if stats.average is not None else "-")
         value.setObjectName("masteryValue")
         value.setFont(self._mono_font)
         if stats.average is not None:
@@ -630,8 +624,6 @@ class ProgressView(QWidget):
         self._table.setColumnHidden(_COL_SUBJECT, subject is not None)
         self._update_summary(self._scoped_entries())
         self._refresh_journal()
-
-    # ---- journal ------------------------------------------------------
 
     def _refresh_journal(self) -> None:
         scoped = self._scoped_entries()
@@ -677,8 +669,6 @@ class ProgressView(QWidget):
             for col, item in cells.items():
                 item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
                 self._table.setItem(row, col, item)
-
-    # ---- state panels -------------------------------------------------
 
     def _wrap_loading_panel(self, label: QLabel, bar: QProgressBar) -> QFrame:
         panel = QFrame()

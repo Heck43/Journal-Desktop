@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
 )
 
 from ui.motion import install_smooth_scroll
+from ui.theme import apply_pointing_cursors
 
 ViewState = Literal["loading", "empty", "error", "data"]
 SourceStatus = Literal["online", "cache", "offline"]
@@ -169,7 +170,7 @@ def _is_overdue(deadline: str, today: date | None = None) -> bool:
 def _format_short_date(deadline: str) -> str:
     parsed = _parse_deadline(deadline)
     if parsed is None:
-        return deadline or "—"
+        return deadline or "-"
     return parsed.strftime("%d.%m.%Y")
 
 
@@ -200,6 +201,8 @@ class _DropZoneFrame(QFrame):
         super().__init__(parent)
         self.setObjectName("hwDropZone")
         self.setAcceptDrops(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName("Выбрать файл для загрузки")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("dragActive", "false")
 
@@ -232,6 +235,13 @@ class _DropZoneFrame(QFrame):
         if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit()
         super().mousePressEvent(event)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.clicked.emit()
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
 
 class HomeworkSubmitDialog(QDialog):
@@ -396,6 +406,7 @@ class HomeworkSubmitDialog(QDialog):
 
         self._sync_file_ui()
         self._update_submit_state()
+        apply_pointing_cursors(self)
 
     def _choose_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Выберите файл решения")
@@ -473,6 +484,8 @@ class _HomeworkCard(QFrame):
         super().__init__(parent)
         self.setObjectName("hwCard")
         self.setFixedSize(card_width, _CARD_HEIGHT)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(f"{entry.subject}: {entry.title}")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._entry = entry
 
@@ -489,6 +502,7 @@ class _HomeworkCard(QFrame):
 
         info_btn = QPushButton("i")
         info_btn.setObjectName("hwInfoBtn")
+        info_btn.setAccessibleName(f"Подробнее о задании: {entry.title}")
         info_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         info_tooltip = (
             f"{entry.subject}\n"
@@ -620,6 +634,13 @@ class _HomeworkCard(QFrame):
             self.open_modal_requested.emit(self._entry)
         super().mousePressEvent(event)
 
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space):
+            self.open_modal_requested.emit(self._entry)
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
 
 class HomeworkView(QWidget):
     """Homework card-grid workspace with grouped sections, filters, and submit modal."""
@@ -678,7 +699,6 @@ class HomeworkView(QWidget):
         header.addWidget(self._total_label)
         header.addWidget(self._refresh_btn)
 
-        # ---- Filters Row ----
         self._search_input = QLineEdit()
         self._search_input.setPlaceholderText("Все предметы или поиск по теме…")
         self._search_input.setClearButtonEnabled(True)
@@ -696,6 +716,7 @@ class HomeworkView(QWidget):
 
         self._subjects_toggle_btn = QPushButton("▾")
         self._subjects_toggle_btn.setObjectName("subjectsToggleBtn")
+        self._subjects_toggle_btn.setAccessibleName("Показать все предметы")
         self._subjects_toggle_btn.setToolTip("Показать все предметы")
         self._subjects_toggle_btn.setFixedWidth(28)
         self._subjects_toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -718,7 +739,6 @@ class HomeworkView(QWidget):
             filters_row.addWidget(btn)
         filters_row.addStretch(1)
 
-        # ---- State Stack ----
         self._stack = QStackedWidget()
         self._loading_label = QLabel("Загрузка списка домашних заданий...")
         self._loading_label.setObjectName("mutedText")
@@ -742,7 +762,6 @@ class HomeworkView(QWidget):
         self._retry_btn.clicked.connect(self.refresh_requested.emit)
         self._error_page = self._build_error_panel()
 
-        # ---- Data Page: Scrollable Sections of Card Grids ----
         self._sections_host = QWidget()
         self._sections_layout = QVBoxLayout(self._sections_host)
         self._sections_layout.setContentsMargins(0, 4, 6, 12)
@@ -768,6 +787,7 @@ class HomeworkView(QWidget):
         root.addWidget(self._stack, 1)
 
         self.set_empty()
+        apply_pointing_cursors(self)
 
     def _wrap_loading_panel(self) -> QFrame:
         panel = QFrame()

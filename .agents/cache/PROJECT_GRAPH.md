@@ -1,6 +1,6 @@
 # Project Dependency Graph
 
-- **Files indexed:** 64
+- **Files indexed:** 66
 - **Internal dependency edges:** 14
 - **Entry points / Rules / Skills:** 10
 
@@ -22,30 +22,30 @@
 flowchart LR
     N0["AGENTS.md"]
     N1["CHANGELOG.md"]
-    N2["PROJECT_IDEA.md"]
-    N3["README.md"]
-    N7[".agents/skills/codebase-graph/SKILL.md"]
-    N8[".agents/skills/codebase-graph/references/github-graph-tools.md"]
-    N10[".agents/skills/git-feature-changelog/SKILL.md"]
-    N12[".agents/skills/project-onboarding/SKILL.md"]
-    N13["docs/ARCHITECTURE.md"]
-    N14["docs/DEVELOPMENT.md"]
-    N15["docs/ROADMAP.md"]
-    N16["docs/SECURITY_VAULT_PLAN.md"]
+    N3["PROJECT_IDEA.md"]
+    N4["README.md"]
+    N8[".agents/skills/codebase-graph/SKILL.md"]
+    N9[".agents/skills/codebase-graph/references/github-graph-tools.md"]
+    N11[".agents/skills/git-feature-changelog/SKILL.md"]
+    N13[".agents/skills/project-onboarding/SKILL.md"]
+    N15["docs/ARCHITECTURE.md"]
+    N16["docs/DEVELOPMENT.md"]
+    N17["docs/ROADMAP.md"]
+    N18["docs/SECURITY_VAULT_PLAN.md"]
     N0 --> N1
-    N0 --> N2
     N0 --> N3
-    N0 --> N13
-    N1 --> N14
-    N1 --> N15
+    N0 --> N4
+    N0 --> N15
     N1 --> N16
-    N7 --> N8
-    N10 --> N1
-    N12 --> N1
-    N12 --> N2
-    N13 --> N15
-    N13 --> N16
-    N15 --> N16
+    N1 --> N17
+    N1 --> N18
+    N8 --> N9
+    N11 --> N1
+    N13 --> N1
+    N13 --> N3
+    N15 --> N17
+    N15 --> N18
+    N17 --> N18
 ```
 
 ## Nodes & Chains
@@ -56,6 +56,8 @@ flowchart LR
 ### `CHANGELOG.md` (doc)
 - **Depends on:** `docs/DEVELOPMENT.md`, `docs/ROADMAP.md`, `docs/SECURITY_VAULT_PLAN.md`
 - **Used by:** `.agents/skills/git-feature-changelog/SKILL.md`, `.agents/skills/project-onboarding/SKILL.md`, `AGENTS.md`
+
+### `DESIGN.md` (doc)
 
 ### `PROJECT_IDEA.md` (doc)
 - **Used by:** `.agents/skills/project-onboarding/SKILL.md`, `AGENTS.md`
@@ -90,6 +92,8 @@ flowchart LR
 
 ### `.agents/skills/project-onboarding/SKILL.md` (skill)
 - **Depends on:** `CHANGELOG.md`, `PROJECT_IDEA.md`
+
+### `anti-slop/audit-001-2026-12-15.md` (doc)
 
 ### `docs/ARCHITECTURE.md` (doc)
 - **Depends on:** `docs/ROADMAP.md`, `docs/SECURITY_VAULT_PLAN.md`
@@ -200,7 +204,7 @@ flowchart LR
 
 ### `src/ui/login_dialog.py` (python-module)
 - **Symbols:** `class LoginDialog`
-- **External:** `PySide6`, `__future__`, `typing`
+- **External:** `PySide6`, `__future__`, `typing`, `ui`
 
 ### `src/ui/main_window.py` (python-module)
 - **Symbols:** `def _repolish`, `def _initials_from_title`, `def _make_nav_icon`, `class CommandPaletteDialog`, `class MainWindow`
@@ -219,7 +223,7 @@ flowchart LR
 - **External:** `PySide6`, `__future__`, `collections`, `dataclasses`, `re`, `typing`, `ui`
 
 ### `src/ui/theme.py` (python-module)
-- **Symbols:** `class ThemeTokens`, `def build_stylesheet`, `def apply_theme`
+- **Symbols:** `class ThemeTokens`, `def build_stylesheet`, `def apply_theme`, `def apply_pointing_cursors`
 - **External:** `PySide6`, `__future__`, `dataclasses`
 
 ### `src/ui/workers.py` (python-module)

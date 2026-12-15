@@ -115,8 +115,8 @@ def test_progress_view_summary_stats_and_table(qapp: QApplication) -> None:
 
     view.set_entries([], source="online")
     assert view.state() == "empty"
-    assert view._avg_grade_label.text() == "—"
-    assert view._attendance_label.text() == "—"
+    assert view._avg_grade_label.text() == "-"
+    assert view._attendance_label.text() == "-"
     assert view._attendance_bar.value() == 0
     assert view._absences_label.text() == "0"
     assert view.subject_list().count() == 0
@@ -374,18 +374,18 @@ def test_schedule_view_two_column_timeline_and_day_summary(qapp: QApplication) -
     view.set_schedule([ScheduleEntry(time="09:00", subject="Консультация")], source="cache")
     assert summary_panel.findChild(QLabel, "statValue").text() == "1"
     assert summary_panel.findChild(QLabel, "lessonTime").text() == "09:00"
-    assert summary_panel.findChild(QLabel, "mutedText").text() == "—"
+    assert summary_panel.findChild(QLabel, "mutedText").text() == "-"
 
     # Edge case: unparseable time
     view.set_schedule([ScheduleEntry(time="По графику", subject="Практика")], source="cache")
-    assert summary_panel.findChild(QLabel, "lessonTime").text() == "—"
+    assert summary_panel.findChild(QLabel, "lessonTime").text() == "-"
 
     # Empty state clears timeline and resets summary
     view.set_empty()
     assert view._timeline_layout.count() == 0
     assert summary_panel.findChild(QLabel, "statValue").text() == "0"
-    assert summary_panel.findChild(QLabel, "lessonTime").text() == "—"
-    assert summary_panel.findChild(QLabel, "mutedText").text() == "—"
+    assert summary_panel.findChild(QLabel, "lessonTime").text() == "-"
+    assert summary_panel.findChild(QLabel, "mutedText").text() == "-"
     view.close()
 
 
@@ -416,7 +416,7 @@ def test_progress_view_subject_rows_show_all_subjects_and_scale(qapp: QApplicati
 
     physed_row = view._visible_subjects.index("Физкультура")
     physed = view.subject_list().itemWidget(view.subject_list().item(physed_row))
-    assert physed.findChild(QLabel, "masteryValue").text() == "—"
+    assert physed.findChild(QLabel, "masteryValue").text() == "-"
     assert physed.findChild(QLabel, "mutedText").text() == "0 оценок · 1 пропуск"
 
     view.set_entries(
