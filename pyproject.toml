@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "journal-desktop"
-version = "0.2.0"
+version = "1.0.0"
 description = "Desktop client core for ITTOP Journal (msapi.top-academy.ru/api/v2)"
 readme = "README.md"
 requires-python = ">=3.11"
