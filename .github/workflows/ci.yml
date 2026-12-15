@@ -62,3 +62,12 @@ jobs:
           name: JournalDesktop-windows
           path: dist/JournalDesktop.exe
           if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        permissions:
+          contents: write
+        with:
+          files: dist/JournalDesktop.exe
+          generate_release_notes: true
